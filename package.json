@@ -1,0 +1,30 @@
+{
+  "name": "corriolari",
+  "version": "0.1.0",
+  "description": "Calendari i mapa de les curses de muntanya de Catalunya",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run valida && tsc && vite build",
+    "preview": "vite preview",
+    "valida": "node scripts/valida.mjs",
+    "map": "node scripts/build-map.mjs"
+  },
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-zoom": "^3.0.9",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "d3-geo": "^3.1.2",
+    "d3-selection": "^3.0.1",
+    "d3-zoom": "^3.0.1"
+  },
+  "private": true,
+  "repository": "github:MrDasix/corriolari"
+}

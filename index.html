@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Corriolari · Curses de muntanya a Catalunya 2027</title>
+    <meta name="description" content="Totes les curses de muntanya de Catalunya del 2027 en un mapa i un calendari. Filtra per distància, mes i comarca." />
+    <meta property="og:title" content="Corriolari · Curses de muntanya a Catalunya 2027" />
+    <meta property="og:description" content="Totes les curses de muntanya de Catalunya en un mapa i un calendari." />
+    <meta property="og:locale" content="ca_ES" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="salta" href="#calendari">Ves al calendari</a>
+    <header class="cap">
+      <h1><i class="marca vermell" aria-hidden="true"></i>Corriolari</h1>
+      <p>Les curses de muntanya de Catalunya, 2027</p>
+      <nav>
+        <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Afegeix o corregeix una cursa</a>
+        <a href="https://github.com/MrDasix/corriolari">Codi obert</a>
+      </nav>
+    </header>
+
+    <form class="filtres" id="filtres" role="search" aria-label="Filtra les curses">
+      <label class="cerca">
+        <span class="ocult">Cerca per nom o poble</span>
+        <input type="search" name="q" placeholder="Nom o poble" autocomplete="off" />
+      </label>
+      <fieldset class="distancies" id="distancies">
+        <legend>Distància</legend>
+      </fieldset>
+      <label class="zona">
+        <span>Zona</span>
+        <select name="zona" id="zona"><option value="">Tot Catalunya</option></select>
+      </label>
+      <label class="nomes"><input type="checkbox" name="data" /> Només amb data</label>
+      <button type="reset" id="neteja" hidden>Treu els filtres</button>
+    </form>
+
+    <main>
+      <section class="mapa" id="mapa" aria-label="Mapa de les curses"></section>
+      <section class="calendari" id="calendari" aria-label="Calendari" tabindex="-1">
+        <div class="mesos" id="mesos" role="group" aria-label="Mesos"></div>
+        <p class="recompte" id="recompte" role="status"></p>
+        <div id="llista"></div>
+        <footer>
+          <p>
+            Abans d'inscriure't, confirma sempre la data al web de la cursa. Les curses «sense data» surten al mes en què es van
+            fer l'última vegada.
+          </p>
+          <p>
+            Dates recollides de
+            <a href="https://ultrescatalunya.com/calendari-trail-catalunya-2027">Ultres Catalunya</a>,
+            <a href="https://www.feec.cat/esports-de-muntanya/esport/curses-per-muntanya/">FEEC</a>,
+            <a href="https://fcatletisme.cat/events/categoria/trail-muntanya/">Federació Catalana d'Atletisme</a>,
+            <a href="https://www.circuitebre.cat/">Circuit de les Terres de l'Ebre</a>,
+            <a href="https://www.circuitfer.cat/">Cadí Circuit Fer</a>,
+            <a href="https://ultrescatalunya.com/lliga-de-la-noguera-2027">Lliga de la Noguera</a>,
+            <a href="https://www.curses.cat/calendari/">Curses.cat</a>,
+            <a href="https://trailruntemple.com/en/races/espana/cataluna/">TrailRunTemple</a>,
+            <a href="https://reko-app.com/trail/cataluna/">Reko</a>,
+            <a href="https://www.rockrunners.es/carreras/trail/barcelona">Rock Runners</a> i els webs de les curses.
+          </p>
+          <p>
+            Comarques: <a href="https://www.icgc.cat/">Institut Cartogràfic i Geològic de Catalunya</a>, CC BY 4.0. Relleu:
+            <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>.
+          </p>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

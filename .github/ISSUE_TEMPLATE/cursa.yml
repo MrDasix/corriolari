@@ -1,0 +1,11 @@
+name: Afegeix o corregeix una cursa
+description: Una cursa que falta, una data nova o una dada equivocada
+title: 'Cursa: '
+labels: [dades]
+body:
+  - { type: input, id: nom, attributes: { label: Nom de la cursa }, validations: { required: true } }
+  - { type: input, id: lloc, attributes: { label: Poble de sortida }, validations: { required: true } }
+  - { type: input, id: data, attributes: { label: Data de 2027, placeholder: 14 de març de 2027 } }
+  - { type: input, id: distancies, attributes: { label: Distàncies i desnivells, placeholder: '12 km +450 m, 21 km +1000 m' } }
+  - { type: input, id: web, attributes: { label: Web on es pot comprovar }, validations: { required: true } }
+  - { type: textarea, id: notes, attributes: { label: Què cal canviar } }

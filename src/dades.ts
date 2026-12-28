@@ -1,0 +1,63 @@
+import json from './data/curses.json'
+
+export interface Distancia {
+  km: number
+  desnivell?: number
+}
+
+export interface Cursa {
+  id: string
+  nom: string
+  lloc: string
+  municipi: string
+  comarca: string
+  zona: string
+  lon: number
+  lat: number
+  /** Mes de la cursa, 1–12. Si no hi ha `data`, és el mes de l'última edició. */
+  mes: number
+  /** Data de 2027 publicada (AAAA-MM-DD). Si falta, la cursa encara no en té. */
+  data?: string
+  dataFi?: string
+  edicio2026?: string
+  distancies: Distancia[]
+  web?: string
+  font: string
+}
+
+export const curses = json as Cursa[]
+
+/** Trams de distància, amb els colors de les marques de sender: SL verd, PR groc, GR vermell. */
+export const TRAMS = [
+  { id: 'curta', nom: 'Fins a 10 km', max: 10, color: 'verd' },
+  { id: 'mitjana', nom: '10–21 km', max: 21.5, color: 'groc' },
+  { id: 'llarga', nom: '21–42 km', max: 42.5, color: 'vermell' },
+  { id: 'ultra', nom: 'Més de 42 km', max: Infinity, color: 'negre' },
+] as const
+
+export const tram = (km: number) => TRAMS.findIndex((t) => km <= t.max)
+
+export const MESOS = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre']
+export const DIES = ['dg', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds']
+
+export const aDate = (iso: string) => new Date(`${iso}T12:00:00`)
+
+const de = (mes: string) => (/^[aeiou]/.test(mes) ? `d'${mes}` : `de ${mes}`)
+
+export function dataLlarga(iso: string, fi?: string) {
+  const a = aDate(iso)
+  if (!fi) return `${a.getDate()} ${de(MESOS[a.getMonth()])}`
+  const b = aDate(fi)
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()}–${b.getDate()} ${de(MESOS[a.getMonth()])}`
+    : `${a.getDate()} ${de(MESOS[a.getMonth()])} – ${b.getDate()} ${de(MESOS[b.getMonth()])}`
+}
+
+export const num = (n: number) => n.toLocaleString('ca-ES', { maximumFractionDigits: 1 })
+
+export const normalitza = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’·]/g, "'")
+    .toLowerCase()
