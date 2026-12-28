@@ -7,6 +7,7 @@
     "build": "npm run valida && tsc && vite build",
     "preview": "vite preview",
     "valida": "node scripts/valida.mjs",
+    "track": "node scripts/track.mjs",
     "map": "node scripts/build-map.mjs"
   },
   "license": "MIT",
@@ -23,7 +24,8 @@
     "@fontsource-variable/archivo": "^6.0.1",
     "d3-geo": "^3.1.2",
     "d3-selection": "^3.0.1",
-    "d3-zoom": "^3.0.1"
+    "d3-zoom": "^3.0.1",
+    "maplibre-gl": "^6.23.1"
   },
   "private": true,
   "repository": "github:MrDasix/corriolari"

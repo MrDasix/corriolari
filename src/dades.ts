@@ -3,6 +3,10 @@ import json from './data/curses.json'
 export interface Distancia {
   km: number
   desnivell?: number
+  /** Nom del fitxer de `public/tracks/`, sense extensió. */
+  track?: string
+  /** D'on surt el track. */
+  trackWeb?: string
 }
 
 export interface Cursa {
@@ -22,6 +26,8 @@ export interface Cursa {
   edicio2026?: string
   distancies: Distancia[]
   web?: string
+  /** Pàgina d'inscripció de l'edició de 2027. */
+  inscripcio?: string
   font: string
 }
 
@@ -34,6 +40,8 @@ export const TRAMS = [
   { id: 'llarga', nom: '21–42 km', max: 42.5, color: 'vermell' },
   { id: 'ultra', nom: 'Més de 42 km', max: Infinity, color: 'negre' },
 ] as const
+
+export const teTrack = (c: Cursa) => c.distancies.some((d) => d.track)
 
 export const tram = (km: number) => TRAMS.findIndex((t) => km <= t.max)
 

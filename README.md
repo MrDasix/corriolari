@@ -1,10 +1,12 @@
 # Corriolari
 
-Les curses de muntanya de Catalunya del 2027, en un mapa i un calendari. Es poden filtrar per distància, mes, zona i comarca.
+Les curses de muntanya de Catalunya del 2027, en un mapa i un calendari. Es poden filtrar per distància, mes, zona i comarca, o dibuixant una zona al mapa amb el dit o el ratolí. Cada cursa enllaça al web i, si ja és oberta, a la inscripció. Les que tenen el track publicat es poden veure en 3D sobre el relleu.
 
 **Web:** https://mrdasix.github.io/corriolari/
 
 ![Corriolari: el mapa a l'esquerra i el calendari a la dreta](docs/captura.png)
+
+![El recorregut de l’Ultra Pirineu sobre el relleu, amb el perfil a sota](docs/3d.jpg)
 
 ## Falta una cursa o hi ha un error?
 
@@ -17,7 +19,18 @@ Les curses de muntanya de Catalunya del 2027, en un mapa i un calendari. Es pode
 - `data`: només si algú ha publicat la data de 2027. Si no, es deixa fora i `mes` és el mes de l'última edició.
 - `dataFi`: l'últim dia, si la cursa en dura més d'un.
 - `edicio2026`: la data de l'edició anterior, com a referència.
+- `inscripcio`: la pàgina d'inscripció de l'edició de 2027, no la d'edicions anteriors.
 - `font`: d'on surt la data.
+
+### Afegir un recorregut en 3D
+
+Amb el GPX que publica l'organització:
+
+```sh
+npm run track -- <id> <km> <fitxer.gpx> <adreça pública del GPX>
+```
+
+El desa simplificat a `public/tracks/` i l'enllaça a la distància corresponent. Si el fitxer no porta altituds, les treu del relleu.
 
 `npm run valida` comprova que tot estigui ben escrit.
 
@@ -45,4 +58,6 @@ El codi és [MIT](LICENSE). La llicència no cobreix les dades de tercers:
 
 - Calendaris: de les fonts citades.
 - Comarques: [Institut Cartogràfic i Geològic de Catalunya](https://www.icgc.cat/), CC BY 4.0. Municipis: Generalitat de Catalunya, Dades Obertes.
+- Recorreguts de `public/tracks/`: dels organitzadors de cada cursa; `trackWeb` diu d'on surt cadascun. Si n'organitzes una i no hi vols el teu, [avisa](https://github.com/MrDasix/corriolari/issues/new/choose).
+- Imatge aèria i mapa topogràfic de la vista 3D: ICGC, CC BY 4.0.
 - Relleu: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).

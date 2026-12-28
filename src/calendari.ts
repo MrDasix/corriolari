@@ -1,4 +1,4 @@
-import { aDate, dataLlarga, DIES, MESOS, num, tram, TRAMS, type Cursa } from './dades'
+import { aDate, dataLlarga, DIES, MESOS, num, teTrack, tram, TRAMS, type Cursa } from './dades'
 
 type Fill = Node | string | null | undefined | false
 
@@ -13,6 +13,27 @@ const DIES_LLARGS = ['Diumenge', 'Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Di
 const avui = new Date().toLocaleDateString('sv-SE')
 export const passada = (c: Cursa) => !!c.data && (c.dataFi ?? c.data) < avui
 
+function enllac(url: string, text: string, classe: string) {
+  const a = el('a', classe, text)
+  a.href = url
+  a.target = '_blank'
+  a.rel = 'noopener'
+  return a
+}
+
+/** Diu on porta l'enllaç quan no és el web propi de la cursa. */
+function nomWeb(url: string) {
+  const { hostname, pathname } = new URL(url)
+  if (/instagram/.test(hostname)) return 'Instagram de la cursa'
+  if (/facebook/.test(hostname)) return 'Facebook de la cursa'
+  if (/trailruntemple/.test(hostname)) return 'Fitxa a TrailRunTemple'
+  if (/reko-app/.test(hostname)) return 'Llista de Reko'
+  if (/rockrunners/.test(hostname)) return 'Llista de Rock Runners'
+  if (/curses\.cat$/.test(hostname) && pathname.startsWith('/calendari')) return 'Calendari de Curses.cat'
+  const any = /(curses|inscripcions)\.cat$|avaibook|sportmaniacs|rockthesport/.test(hostname) && url.match(/20(1\d|2[0-6])/)
+  return any ? `Pàgina de l'edició ${any[0]}` : 'Web i informació'
+}
+
 export function fila(c: Cursa, trams: Set<number>) {
   const dist = el('span', 'dist')
   for (const d of c.distancies) {
@@ -22,19 +43,22 @@ export function fila(c: Cursa, trams: Set<number>) {
     dist.append(s)
   }
   const quan = c.dataFi ? `${dataLlarga(c.data!, c.dataFi)} · ` : ''
-  const resum = el('summary', '', el('span', 'nom', c.nom), el('span', 'lloc', `${quan}${c.lloc}, ${c.comarca}`), c.distancies.length ? dist : el('span', 'dist fluix', 'Distàncies per publicar'))
+  const resum = el('summary', '', el('span', 'nom', c.nom, teTrack(c) && el('span', 'te3d', '3D')), el('span', 'lloc', `${quan}${c.lloc}, ${c.comarca}`), c.distancies.length ? dist : el('span', 'dist fluix', 'Distàncies per publicar'))
 
   const mes = el('div', 'mes-info')
-  if (c.data) mes.append(el('p', '', `${DIES_LLARGS[aDate(c.data).getDay()]} ${dataLlarga(c.data, c.dataFi)} de 2027. Font de la data: ${c.font === 'Web oficial' ? 'web de la cursa' : c.font}.`))
+  if (c.data) mes.append(el('p', '', `${c.dataFi ? 'Del' : DIES_LLARGS[aDate(c.data).getDay()]} ${dataLlarga(c.data, c.dataFi).replace('–', c.dataFi ? ' al ' : '–')} de 2027. Font de la data: ${c.font === 'Web oficial' ? 'web de la cursa' : c.font}.`))
   else if (c.edicio2026) mes.append(el('p', '', `Encara no té data per al 2027. L'edició de 2026 estava prevista per al ${dataLlarga(c.edicio2026)}.`))
   else mes.append(el('p', '', `Encara no té data per al 2027. Se sol fer pel ${MESOS[c.mes - 1]}.`))
-  if (c.web) {
-    const a = el('a', 'web', 'Web de la cursa')
-    a.href = c.web
-    a.target = '_blank'
-    a.rel = 'noopener'
-    mes.append(a)
-  }
+  const accions = el('div', 'accions')
+  if (c.inscripcio && !passada(c)) accions.append(enllac(c.inscripcio, 'Inscripció', 'boto ple'))
+  if (c.web) accions.append(enllac(c.web, nomWeb(c.web), 'boto'))
+  else accions.append(enllac(`https://duckduckgo.com/?q=${encodeURIComponent(`"${c.nom}" ${c.lloc} cursa`)}`, 'Busca-la a internet', 'boto'))
+  const ambTrack = teTrack(c)
+  const b = el('button', 'boto obre3d', ambTrack ? 'Recorregut en 3D' : 'Relleu en 3D')
+  b.type = 'button'
+  accions.append(b)
+  mes.append(accions)
+  if (!c.inscripcio && !passada(c)) mes.append(el('p', 'nota', c.data ? 'No hem trobat cap pàgina d’inscripció per al 2027. Mira-ho amb l’organització.' : 'La inscripció del 2027 encara no està publicada.'))
   const d = el('details', `cursa${passada(c) ? ' passada' : ''}`, resum, mes)
   d.id = c.id
   return d

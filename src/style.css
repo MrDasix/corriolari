@@ -90,6 +90,15 @@ main { display: grid; grid-template-columns: minmax(0, 47fr) minmax(0, 53fr); }
 .lloc:focus { outline: none; }
 .lloc:focus-visible .toc { stroke: var(--tinta); stroke-width: 2; }
 .etiqueta { position: absolute; left: 0; top: 0; pointer-events: none; background: var(--tinta); color: #fff; font-size: 13px; padding: 3px 8px; border-radius: 2px; white-space: nowrap; }
+/* Dibuix de la zona */
+.area { fill: #ffffff8c; stroke: var(--tinta); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.trac { fill: #17211b1f; stroke: var(--tinta); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.paper { fill: transparent; display: none; }
+.dibuixant .paper { display: block; cursor: crosshair; }
+.mapa.dibuixant svg { touch-action: none; }
+.dibuixa { position: absolute; left: 14px; top: 14px; height: 36px; padding: 0 13px; border: 1px solid var(--tinta); border-radius: 3px; background: #fff; font-size: 14px; font-weight: 550; }
+.dibuixa:hover { background: var(--suau); }
+.dibuixa[aria-pressed='true'] { background: var(--tinta); color: #fff; }
 .zoom { position: absolute; right: 14px; top: 14px; display: grid; }
 .zoom button { width: 36px; height: 36px; border: 1px solid #aab4ac; margin-top: -1px; background: #fff; padding: 0; font-size: 19px; line-height: 1; }
 .zoom button:last-child { font-size: 13px; }
@@ -147,8 +156,13 @@ summary::-webkit-details-marker { display: none; }
 .fluix { color: var(--gris); }
 .d.fluix { opacity: 0.55; }
 .mes-info { margin: 0 -8px 8px; padding: 2px 8px 12px; background: var(--suau); border-radius: 0 0 3px 3px; font-size: 14px; }
-.web { display: inline-block; margin-top: 8px; padding: 6px 13px; background: var(--tinta); color: #fff; border-radius: 3px; text-decoration: none; font-weight: 550; }
-.web:hover { background: #33443a; }
+.accions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.boto { display: inline-flex; align-items: center; min-height: 36px; padding: 5px 13px; border: 1px solid var(--tinta); border-radius: 3px; background: #fff; color: var(--tinta); text-decoration: none; font-weight: 550; }
+.boto:hover { background: #dfe6dc; }
+.boto.ple { background: var(--tinta); color: #fff; }
+.boto.ple:hover { background: #33443a; }
+.nota { margin-top: 9px; color: var(--gris); }
+.te3d { display: inline-block; margin-left: 8px; padding: 0 5px; border: 1px solid #8d998f; border-radius: 2px; font-size: 12px; font-weight: 550; line-height: 17px; vertical-align: 2px; }
 .passada > summary { opacity: 0.55; }
 .sense-data { border-top: 1px solid var(--ratlla); padding-left: 46px; }
 .sense-data:first-child { border-top: 0; }
@@ -156,6 +170,32 @@ summary::-webkit-details-marker { display: none; }
 .sense-data > summary:hover { color: var(--tinta); }
 
 .calendari footer { padding-top: 26px; color: var(--gris); font-size: 13px; max-width: 68ch; display: grid; gap: 10px; }
+
+/* Recorregut en 3D */
+.tresd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--mar); color: var(--tinta); overflow: hidden; }
+.tresd::backdrop { background: var(--mar); }
+.tresd .escena { position: absolute; inset: 0; font: inherit; }
+.tresd header { position: absolute; left: 14px; top: 14px; max-width: min(460px, calc(100% - 110px)); padding: 11px 15px 12px; background: #fff; border-radius: 3px; }
+.tresd h2 { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.tresd header p { color: var(--gris); font-size: 14px; }
+.opcions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.opcions:empty { display: none; }
+.opcions button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid #aab4ac; border-radius: 3px; background: #fff; font-size: 14px; }
+.opcions button[aria-pressed='true'] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); font-weight: 650; }
+.tanca3d { position: absolute; right: 14px; top: 14px; height: 40px; padding: 0 15px; border: 0; border-radius: 3px; background: var(--tinta); color: #fff; font-weight: 550; }
+.base { position: absolute; right: 14px; top: 64px; display: grid; background: #fff; border-radius: 3px; overflow: hidden; }
+.base button { border: 0; background: none; padding: 8px 12px; font-size: 14px; text-align: left; }
+.base button[aria-pressed='true'] { background: #dfe6dc; font-weight: 650; }
+.sota { position: absolute; left: 14px; right: 64px; bottom: 42px; padding: 11px 15px; background: #fff; border-radius: 3px; }
+.sota:empty { display: none; }
+.perfil-cap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; }
+.vola { min-height: 36px; padding: 0 14px; border: 0; border-radius: 3px; background: var(--tinta); color: #fff; font-weight: 550; }
+.lectura { font-variant-numeric: tabular-nums; }
+.perfil { display: block; width: 100%; height: 84px; margin: 8px 0 6px; cursor: crosshair; touch-action: none; }
+.perfil .ple { fill: #cfdccb; }
+.perfil .linia { fill: none; stroke: var(--tinta); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.perfil line { stroke: var(--vermell); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0; }
+.font-track { font-size: 13px; color: var(--gris); }
 
 @media (max-width: 1240px) {
   .cap p { display: none; }
@@ -182,9 +222,19 @@ summary::-webkit-details-marker { display: none; }
   .nomes { order: 4; min-height: 32px; }
   #neteja { order: 5; margin-left: auto; }
   main { display: block; }
-  .mapa { position: relative; height: 56dvh; min-height: 380px; }
+  .mapa { position: relative; height: 56svh; min-height: 380px; }
   .calendari { padding: 0 16px 32px; }
   .mesos { margin: 0 -16px; padding: 8px 10px 0; }
+}
+@media (max-width: 700px) {
+  .tresd header { left: 8px; top: 8px; max-width: calc(100% - 114px); padding: 8px 11px 9px; }
+  .tresd h2 { font-size: 17px; }
+  .tanca3d { right: 8px; top: 8px; }
+  .base { right: 8px; top: 56px; }
+  .sota { left: 8px; right: 8px; bottom: 8px; padding: 9px 11px; }
+  .perfil { height: 62px; }
+  .tresd .maplibregl-ctrl-bottom-right { bottom: 176px; }
+  .tresd .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { display: none; }
 }
 @media (max-width: 520px) {
   .cap nav a:first-child { display: none; }

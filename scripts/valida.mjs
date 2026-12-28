@@ -1,4 +1,5 @@
 // Comprova src/data/curses.json abans de publicar. S'executa amb cada build i a cada pull request.
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 
 const llegeix = async (f) => JSON.parse(await readFile(new URL(`../src/data/${f}`, import.meta.url)))
@@ -23,8 +24,12 @@ for (const c of curses) {
   }
   if (c.dataFi && (!esData(c.dataFi) || !(c.dataFi > c.data))) mal('dataFi ha de ser posterior a data')
   if (c.web && !/^https?:\/\//.test(c.web)) mal('el web ha de començar per http')
+  if (c.inscripcio && !/^https?:\/\//.test(c.inscripcio)) mal('la inscripció ha de començar per http')
   if (!Array.isArray(c.distancies)) mal('falten les distàncies')
-  else for (const d of c.distancies) if (!(d.km > 0)) mal('distància incorrecta')
+  else for (const d of c.distancies) {
+      if (!(d.km > 0)) mal('distància incorrecta')
+      if (d.track && !existsSync(new URL(`../public/tracks/${d.track}.json`, import.meta.url))) mal(`falta public/tracks/${d.track}.json`)
+    }
 }
 if (errors.length) {
   console.error(errors.join('\n'))

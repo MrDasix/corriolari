@@ -10,6 +10,7 @@ const form = $<HTMLFormElement>('filtres')
 const cerca = form.elements.namedItem('q') as HTMLInputElement
 const zona = $<HTMLSelectElement>('zona')
 const nomes = form.elements.namedItem('data') as HTMLInputElement
+const nomes3D = form.elements.namedItem('tresd') as HTMLInputElement
 const contenidor = $('llista')
 const perId = new Map(curses.map((c) => [c.id, c]))
 
@@ -46,9 +47,14 @@ const mapa = new Mapa($('mapa'), {
     const v = `c:${nom}`
     if (![...zona.options].some((o) => o.value === v)) return
     f.zona = f.zona === v ? '' : v
+    f.area = []
     pinta()
   },
   cursa: (c) => obre(c),
+  area: (area) => {
+    f = { ...f, area, zona: '' }
+    pinta()
+  },
 })
 
 function obre(c: Cursa) {
@@ -71,8 +77,9 @@ function pinta() {
   if (cerca.value !== f.q) cerca.value = f.q
   zona.value = f.zona
   nomes.checked = f.nomesData
+  nomes3D.checked = f.nomes3D
   form.querySelectorAll<HTMLInputElement>('#distancies input').forEach((x) => (x.checked = f.trams.has(Number(x.value))))
-  const actius = !!(f.q || f.trams.size || f.mesos.size || f.zona || f.nomesData)
+  const actius = !!(f.q || f.trams.size || f.mesos.size || f.zona || f.nomesData || f.nomes3D || f.area.length)
   $('neteja').hidden = !actius
 
   const compte = Array<number>(13).fill(0)
@@ -104,7 +111,7 @@ function pinta() {
     r.append(' ', b)
   }
   contenidor.replaceChildren(llista(visibles, f.trams, !!f.q || visibles.length <= 25))
-  mapa.pinta(visibles, f.trams, f.zona.startsWith('c:') ? f.zona.slice(2) : '')
+  mapa.pinta(visibles, f.trams, f.zona.startsWith('c:') ? f.zona.slice(2) : '', f.area)
 }
 
 form.addEventListener('submit', (e) => e.preventDefault())
@@ -113,14 +120,16 @@ form.addEventListener('input', () => {
     ...f,
     q: cerca.value,
     zona: zona.value,
+    area: zona.value ? [] : f.area,
     nomesData: nomes.checked,
+    nomes3D: nomes3D.checked,
     trams: new Set([...form.querySelectorAll<HTMLInputElement>('#distancies input:checked')].map((x) => Number(x.value))),
   }
   pinta()
 })
 form.addEventListener('reset', (e) => {
   e.preventDefault()
-  f = { q: '', trams: new Set(), mesos: new Set(), zona: '', nomesData: false }
+  f = { q: '', trams: new Set(), mesos: new Set(), zona: '', nomesData: false, nomes3D: false, area: [] }
   pinta()
   cerca.focus()
 })
@@ -128,7 +137,21 @@ form.addEventListener('reset', (e) => {
 const cursaDe = (e: Event) => perId.get((e.target as HTMLElement).closest?.('.cursa')?.id ?? '') ?? null
 contenidor.addEventListener('pointerover', (e) => mapa.ressalta(cursaDe(e)))
 contenidor.addEventListener('pointerleave', () => mapa.ressalta(null))
-contenidor.addEventListener('click', (e) => {
+contenidor.addEventListener('click', async (e) => {
+  const boto = (e.target as HTMLElement).closest<HTMLButtonElement>('.obre3d')
+  if (boto) {
+    const c = cursaDe(e)
+    if (!c) return
+    boto.disabled = true
+    try {
+      const { obre3D } = await import('./recorregut')
+      obre3D(c)
+    } catch {
+      boto.after(' No s’ha pogut carregar el mapa 3D.')
+    }
+    boto.disabled = false
+    return
+  }
   const dia = (e.target as HTMLElement).closest<HTMLElement>('button.dia')?.dataset.dia
   if (dia) {
     // Una cursa de diversos dies surt al dia que comença.

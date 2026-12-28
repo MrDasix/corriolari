@@ -4,7 +4,7 @@ import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from 'd3-zoo
 import comarquesJSON from './data/comarques.json'
 import relleu from './data/relleu.json'
 import { dataLlarga, MESOS, TRAMS, type Cursa } from './dades'
-import { tramPrincipal } from './filtres'
+import { tramPrincipal, type Punt as LonLat } from './filtres'
 
 const NS = 'http://www.w3.org/2000/svg'
 const comarques = comarquesJSON as unknown as GeoJSON.FeatureCollection<GeoJSON.MultiPolygon, { nom: string }>
@@ -38,11 +38,14 @@ export class Mapa {
   private punts: Punt[] = []
   private triat = ''
   private comarca = ''
+  private area: LonLat[] = []
+  private enquadrat = ''
+  private dibuixant = false
   private z = zoom<SVGSVGElement, unknown>()
 
   constructor(
     private arrel: HTMLElement,
-    private accions: { comarca: (nom: string) => void; cursa: (c: Cursa) => void },
+    private accions: { comarca: (nom: string) => void; cursa: (c: Cursa) => void; area: (area: LonLat[]) => void },
   ) {
     arrel.innerHTML = `
       <svg role="group" aria-label="Catalunya, amb un punt a cada lloc on hi ha cursa">
@@ -50,9 +53,13 @@ export class Mapa {
         <g class="terra">
           <image href="./relleu.webp" preserveAspectRatio="none" clip-path="url(#terra-clip)"></image>
           <g class="comarques"></g>
+          <path class="area" fill-rule="evenodd"></path>
         </g>
         <g class="punts"></g>
+        <path class="trac"></path>
+        <rect class="paper" width="100%" height="100%"></rect>
       </svg>
+      <button type="button" class="dibuixa"></button>
       <div class="etiqueta" hidden></div>
       <div class="zoom">
         <button type="button" data-z="1.8" aria-label="Apropa">+</button>
@@ -86,7 +93,7 @@ export class Mapa {
     this.z
       .scaleExtent([1, 12])
       // Amb un dit es fa scroll de la pàgina; el mapa es mou amb dos, o amb un si ja està ampliat.
-      .filter((e: MouseEvent | TouchEvent) => !('touches' in e && e.touches.length < 2 && this.t.k === 1) && !(e as MouseEvent).button)
+      .filter((e: MouseEvent | TouchEvent) => !this.dibuixant && !('touches' in e && e.touches.length < 2 && this.t.k === 1) && !(e as MouseEvent).button)
       .on('zoom', (e: D3ZoomEvent<SVGSVGElement, unknown>) => {
         this.t = e.transform
         this.svg.classList.toggle('ampliat', this.t.k > 1)
@@ -109,6 +116,7 @@ export class Mapa {
         if (c) this.accions.cursa(c)
       } else this.tria('')
     })
+    this.preparaDibuix()
     new ResizeObserver(() => this.mida()).observe(arrel)
   }
 
@@ -133,7 +141,8 @@ export class Mapa {
     this.z.extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]])
     for (const p of this.punts) [p.x, p.y] = this.proj([p.lon, p.lat])!
     select(this.svg).call(this.z.transform, zoomIdentity)
-    if (this.comarca) this.enquadra(this.comarca)
+    this.pintaArea()
+    if (this.enquadrat) this.enquadra()
   }
 
   /** Transició pròpia: d3-transition pesa massa per a una sola animació. */
@@ -161,7 +170,7 @@ export class Mapa {
     this.etiqueta.style.transform = `translate(${x}px, ${e.clientY - r.top + 14}px)`
   }
 
-  pinta(curses: Cursa[], trams: Set<number>, comarca: string) {
+  pinta(curses: Cursa[], trams: Set<number>, comarca: string, area: LonLat[]) {
     const grups = new Map<string, Cursa[]>()
     for (const c of curses) {
       const k = `${c.lon},${c.lat}`
@@ -207,19 +216,103 @@ export class Mapa {
       // A sobre de tot, perquè les veïnes no li tapin la vora.
       if (p.dataset.nom === comarca) p.parentNode!.append(p)
     })
-    if (comarca !== this.comarca) {
-      this.comarca = comarca
-      if (this.w) this.enquadra(comarca)
+    this.comarca = comarca
+    this.area = area
+    this.pintaArea()
+    const zona = comarca || area.join('_')
+    if (zona !== this.enquadrat) {
+      this.enquadrat = zona
+      if (this.w) this.enquadra()
     }
     this.tria(grups.has(this.triat) ? this.triat : '')
     this.colloca()
   }
 
-  private enquadra(comarca: string) {
-    const f = comarques.features.find((x) => x.properties.nom === comarca)
-    if (!f) return this.anima(zoomIdentity)
-    const [[a, b], [c, d]] = geoPath(this.proj).bounds(f)
-    const k = this.limita(Math.min(5, 0.7 * Math.min(this.w / (c - a), this.h / (d - b))))
+  /** Dibuix a mà alçada: s'arrossega el dit o el ratolí i, en deixar-lo anar, es tanca la forma. */
+  private preparaDibuix() {
+    const boto = this.arrel.querySelector<HTMLButtonElement>('.dibuixa')!
+    const paper = this.arrel.querySelector<SVGRectElement>('.paper')!
+    const trac = this.arrel.querySelector('.trac')!
+    let punts: [number, number][] = []
+    const mode = (si: boolean) => {
+      this.dibuixant = si
+      punts = []
+      trac.setAttribute('d', '')
+      this.arrel.classList.toggle('dibuixant', si)
+      if (si) this.tria('')
+      this.textBoto()
+    }
+    boto.addEventListener('click', () => {
+      if (!this.dibuixant && this.area.length) this.accions.area([])
+      else mode(!this.dibuixant)
+    })
+    addEventListener('keydown', (e) => e.key === 'Escape' && this.dibuixant && mode(false))
+    const on = (e: PointerEvent): [number, number] => {
+      const r = this.svg.getBoundingClientRect()
+      return [e.clientX - r.left, e.clientY - r.top]
+    }
+    paper.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || e.button) return
+      paper.setPointerCapture(e.pointerId)
+      punts = [on(e)]
+    })
+    paper.addEventListener('pointermove', (e) => {
+      if (!punts.length || !e.isPrimary) return
+      const [x, y] = on(e)
+      const [a, b] = punts[punts.length - 1]
+      if (Math.hypot(x - a, y - b) < 4) return
+      punts.push([x, y])
+      trac.setAttribute('d', `M${punts.map((p) => p.map(Math.round).join(',')).join('L')}`)
+    })
+    paper.addEventListener('pointercancel', () => mode(true))
+    paper.addEventListener('pointerup', () => {
+      const xs = punts.map((p) => p[0])
+      const ys = punts.map((p) => p[1])
+      // Un toc sense arrossegar no és una zona.
+      if (punts.length < 4 || Math.max(...xs) - Math.min(...xs) < 15 || Math.max(...ys) - Math.min(...ys) < 15) return mode(true)
+      const pas = Math.max(1, punts.length / 48)
+      const area: LonLat[] = []
+      for (let i = 0; i < punts.length; i += pas) {
+        const [lon, lat] = this.proj.invert!(this.t.invert(punts[Math.floor(i)]))!
+        area.push([+lon.toFixed(3), +lat.toFixed(3)])
+      }
+      // El clic que ve just després ha de caure encara sobre el paper, no sobre una comarca.
+      setTimeout(() => {
+        mode(false)
+        this.accions.area(area)
+      })
+    })
+    this.textBoto()
+  }
+
+  private textBoto() {
+    const b = this.arrel.querySelector('.dibuixa')!
+    b.textContent = this.dibuixant ? 'Encercla la zona que vulguis' : this.area.length ? 'Esborra la zona' : 'Dibuixa una zona'
+    b.setAttribute('aria-pressed', String(this.dibuixant))
+  }
+
+  private pintaArea() {
+    const p = this.arrel.querySelector('.area')!
+    const forma = this.area.length && this.w ? `M${this.area.map((x) => this.proj(x)!.map((n) => n.toFixed(1)).join(',')).join('L')}Z` : ''
+    // El rectangle exterior aclareix tot el que queda fora de la zona.
+    p.setAttribute('d', forma && `M${-this.w},${-this.h}H${this.w * 2}V${this.h * 2}H${-this.w}Z${forma}`)
+    this.textBoto()
+  }
+
+  /** Acosta el mapa a la zona dibuixada o a la comarca triada; si no n'hi ha, ensenya tot Catalunya. */
+  private enquadra() {
+    let caixa: [[number, number], [number, number]]
+    if (this.area.length) {
+      const ps = this.area.map((x) => this.proj(x)!)
+      const [xs, ys] = [ps.map((p) => p[0]), ps.map((p) => p[1])]
+      caixa = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]
+    } else {
+      const f = comarques.features.find((x) => x.properties.nom === this.comarca)
+      if (!f) return this.anima(zoomIdentity)
+      caixa = geoPath(this.proj).bounds(f)
+    }
+    const [[a, b], [c, d]] = caixa
+    const k = this.limita(Math.min(this.area.length ? 9 : 5, 0.8 * Math.min(this.w / (c - a), this.h / (d - b))))
     this.anima(this.centra((a + c) / 2, (b + d) / 2, k))
   }
 
