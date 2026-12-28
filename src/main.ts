@@ -111,6 +111,24 @@ function ensenya(d: HTMLElement) {
   caixa.scrollTo({ top: desti, behavior: suau ? 'smooth' : 'instant' })
 }
 
+// --- Compte ---
+// El codi de Supabase només es baixa si s'ha entrat abans o si algú ho demana.
+const teCompte = () => {
+  try {
+    return !!localStorage.getItem('compte')
+  } catch {
+    return false
+  }
+}
+const compte = () => import('./compte')
+document.addEventListener('click', async (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.obre-compte')
+  if (!b) return
+  b.disabled = true
+  await compte().then((m) => m.obreCompte()).catch(() => alert('No s’ha pogut obrir el compte. Mira la connexió i torna-ho a provar.'))
+  b.disabled = false
+})
+
 // --- Estat → pantalla ---
 function pinta() {
   const filtre = location.search
@@ -150,6 +168,13 @@ function pinta() {
       mostraPassades = !mostraPassades
       pinta()
     })
+    r.append(' ', b)
+  }
+  if (f.meves && !teCompte()) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'obre-compte'
+    b.textContent = 'Entra per tenir-les a tots els dispositius'
     r.append(' ', b)
   }
   contenidor.replaceChildren(llista(visibles, f.trams, !!f.q || visibles.length <= 25))
@@ -249,6 +274,13 @@ addEventListener('scroll', segueix, { passive: true })
 $('alMapa').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }))
 
 pinta()
+
+// L'enllaç del correu porta un codi que el <head> ja ha tret de l'adreça (vegeu scripts/pagines.mjs).
+const entra = sessionStorage.getItem('entra')
+if (entra) {
+  sessionStorage.removeItem('entra')
+  void compte().then((m) => m.confirma(entra))
+} else if (teCompte()) void compte().then((m) => m.arrenca())
 
 // Les pàgines de cada cursa enllacen aquí amb ?cursa=<id> i, si se'n vol veure el recorregut, &veure=3d.
 const demanada = perId.get(entrada.get('cursa') ?? '')

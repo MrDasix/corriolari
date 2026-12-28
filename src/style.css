@@ -174,6 +174,26 @@ summary::-webkit-details-marker { display: none; }
 .index ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; }
 .al-mapa { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); height: 46px; padding: 0 24px; border: 2px solid #fff; border-radius: 99px; background: var(--tinta); color: #fff; font-weight: 650; }
 
+/* Compte */
+.enllac { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-decoration-color: #9aa7a1; text-underline-offset: 3px; }
+.enllac:hover { text-decoration-color: currentColor; }
+.compte { width: min(430px, calc(100vw - 32px)); padding: 28px; border: 0; border-radius: 22px; color: var(--tinta); font-size: 16px; }
+.compte::backdrop { background: #081822b3; }
+.compte h2 { padding-right: 34px; margin-bottom: 8px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.compte .tanca { right: 16px; top: 18px; width: 44px; height: 44px; font-size: 26px; }
+.compte form { display: grid; gap: 14px; margin-top: 18px; }
+.compte label { font-size: 14px; font-weight: 600; cursor: auto; }
+.compte input { display: block; width: 100%; height: 48px; margin-top: 5px; padding: 0 16px; border: 1.5px solid #7c8b85; border-radius: 14px; font-size: 17px; font-weight: 400; }
+.compte [name='codi'] { font-size: 22px; font-weight: 650; letter-spacing: 0.16em; }
+.compte .boto { justify-content: center; min-height: 46px; font-size: 16px; }
+.compte .boto:not(.ple) { background: var(--suau); }
+.compte .boto:disabled { opacity: 0.55; }
+.compte .accions { margin-top: 20px; }
+.compte strong { overflow-wrap: anywhere; }
+.compte .nota { font-size: 14px; }
+.avis:empty { display: none; }
+.avis { margin-top: 14px; font-size: 15px; font-weight: 550; color: #b3261a; }
+
 /* Recorregut en 3D */
 .tresd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--nit); color: var(--tinta); overflow: hidden; }
 .tresd::backdrop { background: var(--nit); }
