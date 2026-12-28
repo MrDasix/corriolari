@@ -64,31 +64,6 @@ export function fila(c: Cursa, trams: Set<number>) {
   return d
 }
 
-function graella(mes: number, curses: Cursa[]) {
-  const perDia = new Map<number, number>()
-  for (const c of curses) {
-    if (!c.data) continue
-    const fi = aDate(c.dataFi ?? c.data)
-    for (const d = aDate(c.data); d <= fi; d.setDate(d.getDate() + 1)) if (d.getMonth() === mes - 1) perDia.set(d.getDate(), (perDia.get(d.getDate()) ?? 0) + 1)
-  }
-  const g = el('div', 'graella')
-  for (const d of ['dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg']) g.append(el('span', 'cap-dia', d))
-  const primer = (new Date(2027, mes - 1, 1).getDay() + 6) % 7
-  const dies = new Date(2027, mes, 0).getDate()
-  for (let d = 1; d <= dies; d++) {
-    const n = perDia.get(d) ?? 0
-    const x = n ? el('button', `dia n${Math.min(3, Math.ceil(n / 4))}`, String(d)) : el('span', 'dia', String(d))
-    if (d === 1) x.style.gridColumnStart = String(primer + 1)
-    if (x instanceof HTMLButtonElement) {
-      x.type = 'button'
-      x.dataset.dia = `2027-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-      x.setAttribute('aria-label', `${d} ${MESOS[mes - 1]}, ${n} ${n === 1 ? 'cursa' : 'curses'}`)
-    }
-    g.append(x)
-  }
-  return g
-}
-
 export function llista(curses: Cursa[], trams: Set<number>, obreSenseData: boolean) {
   const frag = document.createDocumentFragment()
   for (let m = 1; m <= 12; m++) {
@@ -111,7 +86,7 @@ export function llista(curses: Cursa[], trams: Set<number>, obreSenseData: boole
       d.open = obreSenseData || !ambData.length
       cos.append(d)
     }
-    const s = el('section', 'mes', el('div', 'mes-cap', el('h2', '', MESOS[m - 1]), ambData.length > 0 && graella(m, ambData)), cos)
+    const s = el('section', 'mes', el('h2', '', MESOS[m - 1][0].toUpperCase() + MESOS[m - 1].slice(1), el('span', '', `${cs.length} ${cs.length === 1 ? 'cursa' : 'curses'}`)), cos)
     s.id = `mes-${m}`
     frag.append(s)
   }

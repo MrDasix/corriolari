@@ -8,44 +8,47 @@
     <meta property="og:title" content="Corriolari · Curses de muntanya a Catalunya 2027" />
     <meta property="og:description" content="Totes les curses de muntanya de Catalunya en un mapa i un calendari." />
     <meta property="og:locale" content="ca_ES" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0d2230" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <a class="salta" href="#calendari">Ves al calendari</a>
+    <section class="mapa" id="mapa" aria-label="Mapa de les curses"></section>
     <header class="cap">
-      <h1><i class="marca vermell" aria-hidden="true"></i>Corriolari</h1>
+      <h1>Corriolari</h1>
       <p>Les curses de muntanya de Catalunya, 2027</p>
-      <nav>
-        <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Afegeix o corregeix una cursa</a>
-        <a href="https://github.com/MrDasix/corriolari">Codi obert</a>
-      </nav>
     </header>
+    <fieldset class="distancies" id="distancies">
+      <legend class="ocult">Distància</legend>
+    </fieldset>
 
-    <form class="filtres" id="filtres" role="search" aria-label="Filtra les curses">
-      <label class="cerca">
-        <span class="ocult">Cerca per nom o poble</span>
-        <input type="search" name="q" placeholder="Nom o poble" autocomplete="off" />
-      </label>
-      <fieldset class="distancies" id="distancies">
-        <legend>Distància</legend>
-      </fieldset>
-      <label class="zona">
-        <span>Zona</span>
-        <select name="zona" id="zona"><option value="">Tot Catalunya</option></select>
-      </label>
-      <label class="nomes"><input type="checkbox" name="data" /> Amb data</label>
-      <label class="nomes"><input type="checkbox" name="tresd" /> Amb 3D</label>
-      <button type="reset" id="neteja" hidden>Treu els filtres</button>
-    </form>
-
-    <main>
-      <section class="mapa" id="mapa" aria-label="Mapa de les curses"></section>
-      <section class="calendari" id="calendari" aria-label="Calendari" tabindex="-1">
+    <main class="full" id="full">
+      <div class="dalt">
+        <form class="filtres" id="filtres" role="search" aria-label="Filtra les curses">
+          <label class="cerca">
+            <span class="ocult">Cerca per nom o poble</span>
+            <input type="search" name="q" placeholder="Nom o poble" autocomplete="off" />
+          </label>
+          <label class="zona">
+            <span class="ocult">Zona</span>
+            <select name="zona" id="zona"><option value="">Tot Catalunya</option></select>
+          </label>
+          <label class="nomes"><input type="checkbox" name="data" />Amb data</label>
+          <label class="nomes"><input type="checkbox" name="tresd" />Amb 3D</label>
+        </form>
         <div class="mesos" id="mesos" role="group" aria-label="Mesos"></div>
-        <p class="recompte" id="recompte" role="status"></p>
+      </div>
+      <section class="calendari" id="calendari" aria-label="Calendari" tabindex="-1">
+        <div class="resum">
+          <p class="recompte" id="recompte" role="status"></p>
+          <button type="reset" id="neteja" form="filtres" hidden>Treu els filtres</button>
+        </div>
         <div id="llista"></div>
         <footer>
+          <nav>
+            <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Afegeix o corregeix una cursa</a>
+            <a href="https://github.com/MrDasix/corriolari">Codi obert a GitHub</a>
+          </nav>
           <p>
             Abans d'inscriure't, confirma sempre la data al web de la cursa. Les curses «sense data» surten al mes en què es van
             fer l'última vegada.
@@ -64,12 +67,12 @@
             <a href="https://www.rockrunners.es/carreras/trail/barcelona">Rock Runners</a> i els webs de les curses.
           </p>
           <p>
-            Comarques: <a href="https://www.icgc.cat/">Institut Cartogràfic i Geològic de Catalunya</a>, CC BY 4.0. Relleu i recorreguts 3D: imatge i mapa de l'ICGC,
+            Comarques: <a href="https://www.icgc.cat/">Institut Cartogràfic i Geològic de Catalunya</a>, CC BY 4.0. Foto aèria i mapa topogràfic: ICGC. Relleu 3D:
             <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>.
           </p>
-        </footer>
-      </section>
+        </footer>      </section>
     </main>
+    <button type="button" class="al-mapa" id="alMapa" hidden>Torna al mapa</button>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

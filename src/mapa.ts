@@ -2,13 +2,14 @@ import { geoMercator, geoPath } from 'd3-geo'
 import { select } from 'd3-selection'
 import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from 'd3-zoom'
 import comarquesJSON from './data/comarques.json'
-import relleu from './data/relleu.json'
+import caixa from './data/caixa.json'
 import { dataLlarga, MESOS, TRAMS, type Cursa } from './dades'
 import { tramPrincipal, type Punt as LonLat } from './filtres'
 
 const NS = 'http://www.w3.org/2000/svg'
 const comarques = comarquesJSON as unknown as GeoJSON.FeatureCollection<GeoJSON.MultiPolygon, { nom: string }>
-const RADI = [4, 5, 6, 7]
+const RADI = [5, 6, 7, 8]
+const FOTO = 'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/orto/MON3857NW'
 const suau = !matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface Punt {
@@ -41,17 +42,21 @@ export class Mapa {
   private area: LonLat[] = []
   private enquadrat = ''
   private dibuixant = false
+  private detall = 0
+  private neteja = 0
   private z = zoom<SVGSVGElement, unknown>()
 
   constructor(
     private arrel: HTMLElement,
+    private marge: () => { dalt: number; dreta: number; baix: number; esquerra: number },
     private accions: { comarca: (nom: string) => void; cursa: (c: Cursa) => void; area: (area: LonLat[]) => void },
   ) {
     arrel.innerHTML = `
       <svg role="group" aria-label="Catalunya, amb un punt a cada lloc on hi ha cursa">
         <defs><clipPath id="terra-clip"><path></path></clipPath></defs>
         <g class="terra">
-          <image href="./relleu.webp" preserveAspectRatio="none" clip-path="url(#terra-clip)"></image>
+          <image href="./orto.webp" preserveAspectRatio="none"></image>
+          <g class="tessel" clip-path="url(#terra-clip)"></g>
           <g class="comarques"></g>
           <path class="area" fill-rule="evenodd"></path>
         </g>
@@ -68,11 +73,6 @@ export class Mapa {
       </div>
       <div class="peu">
         <div class="fitxa" hidden></div>
-        <p class="llegenda">
-          ${TRAMS.map((t) => `<span><i class="punt ${t.color}"></i>${t.nom}</span>`).join('')}
-          <span><i class="punt gris"></i>Distància per publicar</span>
-          <span><i class="punt buit"></i>Sense data</span>
-        </p>
       </div>`
     this.svg = arrel.querySelector('svg')!
     this.terra = arrel.querySelector('.terra')!
@@ -104,7 +104,7 @@ export class Mapa {
     arrel.querySelectorAll<HTMLButtonElement>('.zoom button').forEach((b) =>
       b.addEventListener('click', () => {
         const k = Number(b.dataset.z)
-        const [x, y] = this.t.invert([this.w / 2, this.h / 2])
+        const [x, y] = this.t.invert(this.centre())
         this.anima(k ? this.centra(x, y, this.limita(this.t.k * k)) : zoomIdentity)
       }),
     )
@@ -121,7 +121,13 @@ export class Mapa {
   }
 
   private limita = (k: number) => Math.min(12, Math.max(1, k))
-  private centra = (x: number, y: number, k: number) => zoomIdentity.translate(this.w / 2, this.h / 2).scale(k).translate(-x, -y)
+  /** Centre de la part del mapa que no tapa el calendari. */
+  private centre(): [number, number] {
+    const m = this.marge()
+    return [(m.esquerra + this.w - m.dreta) / 2, (m.dalt + this.h - m.baix) / 2]
+  }
+  private limits = (): [[number, number], [number, number]] => [[-this.w / 2, -this.h / 2], [this.w * 1.5, this.h * 1.5]]
+  private centra = (x: number, y: number, k: number) => zoomIdentity.translate(...this.centre()).scale(k).translate(-x, -y)
 
   private mida() {
     const { clientWidth: w, clientHeight: h } = this.arrel
@@ -129,16 +135,17 @@ export class Mapa {
     this.w = w
     this.h = h
     this.svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
-    this.proj = geoMercator().fitExtent([[14, 14], [w - 14, h - 44]], comarques)
+    const m = this.marge()
+    this.proj = geoMercator().fitExtent([[m.esquerra, m.dalt], [w - m.dreta, h - m.baix]], comarques)
     const cami = geoPath(this.proj)
     const ds = new Map(comarques.features.map((f) => [f.properties.nom, cami(f) ?? '']))
     this.arrel.querySelectorAll<SVGPathElement>('.comarques path').forEach((p) => p.setAttribute('d', ds.get(p.dataset.nom!)!))
     this.arrel.querySelector('clipPath path')!.setAttribute('d', [...ds.values()].join(''))
-    const [x0, y0] = this.proj([relleu.oest, relleu.nord])!
-    const [x1, y1] = this.proj([relleu.est, relleu.sud])!
+    const [x0, y0] = this.proj([caixa.oest, caixa.nord])!
+    const [x1, y1] = this.proj([caixa.est, caixa.sud])!
     const im = this.arrel.querySelector('image')!
     for (const [k, v] of Object.entries({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })) im.setAttribute(k, String(v))
-    this.z.extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]])
+    this.z.extent([[0, 0], [w, h]]).translateExtent(this.limits())
     for (const p of this.punts) [p.x, p.y] = this.proj([p.lon, p.lat])!
     select(this.svg).call(this.z.transform, zoomIdentity)
     this.pintaArea()
@@ -149,7 +156,7 @@ export class Mapa {
   private anima(fi: ZoomTransform) {
     const ini = this.t
     const [w, h] = [this.w, this.h]
-    const lim = this.z.constrain()(fi, [[0, 0], [w, h]], [[0, 0], [w, h]])
+    const lim = this.z.constrain()(fi, [[0, 0], [w, h]], this.limits())
     const t0 = performance.now()
     const pas = (ara: number) => {
       const p = suau ? Math.min(1, (ara - t0) / 350) : 1
@@ -195,7 +202,11 @@ export class Mapa {
       text.textContent = lloc
       el.append(text)
       const p: Punt = { clau, lloc, lon, lat, curses: cs, tram: t, ambData, x, y, el, text }
-      el.addEventListener('click', () => this.tria(this.triat === clau ? '' : clau))
+      el.addEventListener('click', () => {
+        // Si al poble només hi ha una cursa i el calendari és al costat, s'obre directament.
+        if (cs.length === 1 && this.marge().dreta > 200) this.accions.cursa(cs[0])
+        else this.tria(this.triat === clau ? '' : clau)
+      })
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -301,22 +312,57 @@ export class Mapa {
 
   /** Acosta el mapa a la zona dibuixada o a la comarca triada; si no n'hi ha, ensenya tot Catalunya. */
   private enquadra() {
-    let caixa: [[number, number], [number, number]]
+    let marc: [[number, number], [number, number]]
     if (this.area.length) {
       const ps = this.area.map((x) => this.proj(x)!)
       const [xs, ys] = [ps.map((p) => p[0]), ps.map((p) => p[1])]
-      caixa = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]
+      marc = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]
     } else {
       const f = comarques.features.find((x) => x.properties.nom === this.comarca)
       if (!f) return this.anima(zoomIdentity)
-      caixa = geoPath(this.proj).bounds(f)
+      marc = geoPath(this.proj).bounds(f)
     }
-    const [[a, b], [c, d]] = caixa
-    const k = this.limita(Math.min(this.area.length ? 9 : 5, 0.8 * Math.min(this.w / (c - a), this.h / (d - b))))
+    const m = this.marge()
+    const [[a, b], [c, d]] = marc
+    const k = this.limita(Math.min(this.area.length ? 9 : 5, 0.85 * Math.min((this.w - m.esquerra - m.dreta) / (c - a), (this.h - m.dalt - m.baix) / (d - b))))
     this.anima(this.centra((a + c) / 2, (b + d) / 2, k))
   }
 
+  /** A partir d'un cert zoom, la foto base es veu borrosa: es demanen a l'ICGC les tessel·les del tros visible. */
+  private detalla() {
+    const g = this.arrel.querySelector('.tessel')!
+    const costat = (this.proj([caixa.est, caixa.sud])![0] - this.proj([caixa.oest, caixa.sud])![0]) / caixa.tessel
+    const dz = Math.min(5, Math.round(Math.log2((costat * this.t.k * Math.min(2, devicePixelRatio)) / 256)))
+    if (dz < 1) return g.replaceChildren()
+    const [ox, oy] = this.proj([caixa.oest, caixa.nord])!
+    const s = costat / 2 ** dz
+    const [a, b] = this.t.invert([0, 0])
+    const [c, d] = this.t.invert([this.w - Math.max(0, this.marge().dreta - 60), this.h])
+    const n = caixa.tessel * 2 ** dz
+    const entre = (v: number) => Math.min(n - 1, Math.max(0, Math.floor(v)))
+    const ja = new Map([...g.children].map((e) => [(e as SVGElement).dataset.k!, e]))
+    const ara = new Set<string>()
+    for (let i = entre((a - ox) / s); i <= entre((c - ox) / s); i++)
+      for (let j = entre((b - oy) / s); j <= entre((d - oy) / s); j++) {
+        const k = `${caixa.z + dz}/${caixa.x0 * 2 ** dz + i}/${caixa.y0 * 2 ** dz + j}`
+        ara.add(k)
+        if (ja.has(k)) continue
+        const im = document.createElementNS(NS, 'image')
+        im.dataset.k = k
+        im.setAttribute('href', `${FOTO}/${k}.png`)
+        // Mig píxel de més perquè no es vegin les juntes.
+        for (const [q, v] of Object.entries({ x: ox + i * s, y: oy + j * s, width: s * 1.004, height: s * 1.004 })) im.setAttribute(q, String(v))
+        im.addEventListener('error', () => im.remove())
+        g.append(im)
+      }
+    // Les del zoom anterior es queden a sota fins que les noves ja són aquí.
+    clearTimeout(this.neteja)
+    this.neteja = window.setTimeout(() => [...g.children].forEach((e) => ara.has((e as SVGElement).dataset.k!) || e.remove()), 900)
+  }
+
   private colloca() {
+    clearTimeout(this.detall)
+    this.detall = window.setTimeout(() => this.w && this.detalla(), 140)
     this.terra.setAttribute('transform', this.t.toString())
     const { k } = this.t
     const caixes: [number, number, number, number][] = []
@@ -329,7 +375,7 @@ export class Mapa {
     // Noms dels pobles: només quan hi ha lloc i sense trepitjar-se.
     for (const { p, x, y } of visibles) {
       let mostra = p.clau === this.triat
-      if (!mostra && k > 2 && x > 0 && x < this.w && y > 0 && y < this.h) {
+      if (!mostra && k > 2 && x > 0 && x < this.w - this.marge().dreta && y > 0 && y < this.h) {
         const c: [number, number, number, number] = [x + 8, y - 7, x + 14 + p.lloc.length * 6.4, y + 7]
         mostra = c[2] < this.w && !caixes.some((o) => c[0] < o[2] && c[2] > o[0] && c[1] < o[3] && c[3] > o[1])
         if (mostra) caixes.push(c)
@@ -338,12 +384,12 @@ export class Mapa {
     }
   }
 
-  private tria(clau: string) {
+  private tria(clau: string, ambFitxa = true) {
     this.triat = clau
     const p = this.punts.find((x) => x.clau === clau)
     for (const q of this.punts) q.el.classList.toggle('triat', q === p)
     if (p) this.capa.append(p.el)
-    this.fitxa.hidden = !p
+    this.fitxa.hidden = !p || !ambFitxa
     if (p) {
       const tanca = document.createElement('button')
       tanca.type = 'button'
@@ -379,11 +425,12 @@ export class Mapa {
   }
 
   mostra(c: Cursa) {
-    this.tria(`${c.lon},${c.lat}`)
+    this.tria(`${c.lon},${c.lat}`, false)
     const p = this.punts.find((x) => x.clau === this.triat)
     if (!p) return
     const [x, y] = this.t.apply([p.x, p.y])
-    const fora = x < 40 || y < 40 || x > this.w - 90 || y > this.h - 160
-    if (fora && this.t.k > 1) this.anima(this.centra(p.x, p.y, this.t.k))
+    const m = this.marge()
+    const fora = x < m.esquerra + 40 || y < 40 || x > this.w - m.dreta - 60 || y > this.h - 120
+    if (fora || this.t.k < 2.4) this.anima(this.centra(p.x, p.y, Math.max(2.4, this.t.k)))
   }
 }

@@ -1,11 +1,11 @@
-// Genera els fitxers del mapa: límits de comarca (ICGC) i relleu ombrejat (Terrain Tiles).
-// Només cal tornar-lo a executar si es vol canviar l'aspecte del relleu: npm run map
+// Genera els fitxers del mapa: límits de comarca (ICGC) i foto aèria.
+// Només cal tornar-lo a executar si es vol canviar l'aspecte de la foto: npm run map
 import { writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
 const ICGC =
   'https://datacloud.icgc.cat/datacloud/divisions-administratives/json_unzip/divisions-administratives-v2r2-comarques-1000000-20260120.json'
-const TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium'
+const TILES = 'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/orto/MON3857NW'
 const Z = 10
 const N = 2 ** Z
 const BOX = { oest: 0.1, est: 3.38, nord: 42.92, sud: 40.48 }
@@ -39,63 +39,40 @@ const comarques = geo.features.map((f) => {
 await writeFile('src/data/comarques.json', JSON.stringify({ type: 'FeatureCollection', features: comarques }))
 console.log(comarques.length, 'comarques')
 
-// --- Relleu ---
+// --- Foto aèria ---
+// Tessel·les de l'ICGC cosides. Fora de Catalunya es fon amb el fons, amb un halo suau a la costa.
 const [x0, x1] = [Math.floor(lonToX(BOX.oest)), Math.floor(lonToX(BOX.est))]
 const [y0, y1] = [Math.floor(latToY(BOX.nord)), Math.floor(latToY(BOX.sud))]
 const W = (x1 - x0 + 1) * 256
 const H = (y1 - y0 + 1) * 256
-const alt = new Float32Array(W * H)
+const COSTAT = 2000
+const FONS = [13, 34, 48]
 const feines = []
+const peces = []
 for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) feines.push([x, y])
 await Promise.all(
-  Array.from({ length: 12 }, async () => {
+  Array.from({ length: 10 }, async () => {
     for (let t; (t = feines.pop()); ) {
       const [x, y] = t
       const r = await fetch(`${TILES}/${Z}/${x}/${y}.png`)
-      if (!r.ok) throw new Error(`Tessel·la ${x}/${y}: ${r.status}`)
-      const px = await sharp(Buffer.from(await r.arrayBuffer())).removeAlpha().raw().toBuffer()
-      for (let j = 0; j < 256; j++)
-        for (let i = 0; i < 256; i++) {
-          const k = (j * 256 + i) * 3
-          alt[((y - y0) * 256 + j) * W + (x - x0) * 256 + i] = px[k] * 256 + px[k + 1] + px[k + 2] / 256 - 32768
-        }
+      if (r.ok) peces.push({ input: Buffer.from(await r.arrayBuffer()), left: (x - x0) * 256, top: (y - y0) * 256 })
     }
   }),
 )
-
-const RAMPA = [
-  [0, [231, 236, 222]],
-  [300, [221, 229, 208]],
-  [800, [205, 216, 188]],
-  [1400, [205, 205, 178]],
-  [2000, [220, 214, 197]],
-  [2600, [240, 238, 232]],
-  [3200, [255, 255, 255]],
-]
-const color = (h) => {
-  const i = Math.max(0, RAMPA.findIndex(([a]) => a >= h) - 1)
-  const [[a, ca], [b, cb]] = [RAMPA[i], RAMPA[i + 1] ?? RAMPA[i]]
-  const t = Math.min(1, Math.max(0, (h - a) / (b - a || 1)))
-  return ca.map((v, k) => v + (cb[k] - v) * t)
+const cosida = await sharp({ create: { width: W, height: H, channels: 3, background: '#0d2230' } }).composite(peces).png().toBuffer()
+const foto = await sharp(cosida).resize(COSTAT, COSTAT).modulate({ brightness: 1.12, saturation: 0.95 }).removeAlpha().raw().toBuffer()
+const cami = comarques
+  .flatMap((f) => f.geometry.coordinates.flat())
+  .map((r) => `M${r.map(([lon, lat]) => `${((lonToX(lon) - x0) * 256).toFixed(1)},${((latToY(lat) - y0) * 256).toFixed(1)}`).join('L')}Z`)
+  .join('')
+const mascara = (vora, difumina) =>
+  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${COSTAT}" height="${COSTAT}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%"/><path d="${cami}" fill="#fff" stroke="#fff" stroke-width="${vora}"/></svg>`))
+    .greyscale().blur(difumina).raw().toBuffer()
+const [terra, halo] = [await mascara(6, 1.2), await mascara(40, 38)]
+for (let i = 0; i < COSTAT * COSTAT; i++) {
+  const a = terra[i] / 255
+  for (let c = 0; c < 3; c++) foto[i * 3 + c] = foto[i * 3 + c] * a + (FONS[c] + (halo[i] / 255) * [12, 34, 44][c]) * (1 - a)
 }
-const metres = (40075016 * Math.cos((41.7 * Math.PI) / 180)) / (N * 256)
-const out = Buffer.alloc(W * H * 3)
-const az = (315 * Math.PI) / 180
-const el = (45 * Math.PI) / 180
-for (let y = 0; y < H; y++)
-  for (let x = 0; x < W; x++) {
-    const at = (i, j) => alt[Math.min(H - 1, Math.max(0, j)) * W + Math.min(W - 1, Math.max(0, i))]
-    const dx = ((at(x + 1, y) - at(x - 1, y)) / (2 * metres)) * 1.6
-    const dy = ((at(x, y + 1) - at(x, y - 1)) / (2 * metres)) * 1.6
-    const n = Math.hypot(dx, dy, 1)
-    const llum = (-dx * Math.sin(az) * Math.cos(el) + dy * Math.cos(az) * Math.cos(el) + Math.sin(el)) / n
-    const f = 0.42 + 0.82 * Math.max(0, llum)
-    const c = color(at(x, y))
-    for (let k = 0; k < 3; k++) out[(y * W + x) * 3 + k] = Math.min(255, c[k] * f)
-  }
-await sharp(out, { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 72 }).toFile('public/relleu.webp')
-await writeFile(
-  'src/data/relleu.json',
-  JSON.stringify({ oest: xToLon(x0), est: xToLon(x1 + 1), nord: yToLat(y0), sud: yToLat(y1 + 1), W, H }),
-)
-console.log('relleu', W, H)
+await sharp(foto, { raw: { width: COSTAT, height: COSTAT, channels: 3 } }).webp({ quality: 68 }).toFile('public/orto.webp')
+await writeFile('src/data/caixa.json', JSON.stringify({ oest: xToLon(x0), est: xToLon(x1 + 1), nord: yToLat(y0), sud: yToLat(y1 + 1), x0, y0, z: Z, tessel: x1 - x0 + 1 }))
+console.log('foto', COSTAT)

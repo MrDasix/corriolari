@@ -7,7 +7,7 @@ import { num, tram, TRAMS, type Cursa } from './dades'
 maplibregl.setWorkerUrl(worker)
 
 const ICGC = 'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts'
-const COLORS = ['#35c46d', '#ffd21f', '#ff3b2e', '#ff3b2e']
+const COLORS = ['#3ddc84', '#ffd32a', '#ff4d3d', '#ffffff']
 const suau = !matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Punts del track: [lon, lat, altitud en metres]. */

@@ -1,4 +1,4 @@
-import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource-variable/hanken-grotesk/wght.css'
 import './style.css'
 import { llista, passada } from './calendari'
 import { curses, MESOS, TRAMS, type Cursa } from './dades'
@@ -32,7 +32,7 @@ for (const [z, cs] of [...zones].sort(([a], [b]) => a.localeCompare(b, 'ca'))) {
 const mesos = MESOS.map((nom, i) => {
   const b = document.createElement('button')
   b.type = 'button'
-  b.innerHTML = `<i></i><span>${nom.slice(0, nom === 'març' || nom === 'maig' || nom === 'juny' ? 4 : 3)}</span>`
+  b.textContent = nom.slice(0, 3)
   b.addEventListener('click', () => {
     if (!f.mesos.delete(i + 1)) f.mesos.add(i + 1)
     pinta()
@@ -42,7 +42,9 @@ const mesos = MESOS.map((nom, i) => {
 })
 
 // --- Mapa ---
-const mapa = new Mapa($('mapa'), {
+const ample = matchMedia('(min-width: 901px)')
+const marge = () => (ample.matches ? { dalt: 84, dreta: $('full').offsetWidth + 34, baix: 84, esquerra: 34 } : { dalt: 62, dreta: 14, baix: 86, esquerra: 14 })
+const mapa = new Mapa($('mapa'), marge, {
   comarca: (nom) => {
     const v = `c:${nom}`
     if (![...zona.options].some((o) => o.value === v)) return
@@ -73,21 +75,21 @@ function obre(c: Cursa) {
 
 // --- Estat → pantalla ---
 function pinta() {
+  const filtre = location.search
   escriuURL(f)
   if (cerca.value !== f.q) cerca.value = f.q
   zona.value = f.zona
   nomes.checked = f.nomesData
   nomes3D.checked = f.nomes3D
-  form.querySelectorAll<HTMLInputElement>('#distancies input').forEach((x) => (x.checked = f.trams.has(Number(x.value))))
+  $('distancies').querySelectorAll<HTMLInputElement>('input').forEach((x) => (x.checked = f.trams.has(Number(x.value))))
   const actius = !!(f.q || f.trams.size || f.mesos.size || f.zona || f.nomesData || f.nomes3D || f.area.length)
   $('neteja').hidden = !actius
 
   const compte = Array<number>(13).fill(0)
   for (const c of filtra(f, true)) compte[c.mes]++
-  const max = Math.max(...compte, 1)
   mesos.forEach((b, i) => {
     const n = compte[i + 1]
-    b.style.setProperty('--n', String(n / max))
+    b.classList.toggle('cap-cursa', !n)
     b.setAttribute('aria-pressed', String(f.mesos.has(i + 1)))
     b.setAttribute('aria-label', `${MESOS[i]}, ${n} ${n === 1 ? 'cursa' : 'curses'}`)
     b.title = `${n} ${n === 1 ? 'cursa' : 'curses'}`
@@ -111,11 +113,13 @@ function pinta() {
     r.append(' ', b)
   }
   contenidor.replaceChildren(llista(visibles, f.trams, !!f.q || visibles.length <= 25))
+  calendari.scrollTop = filtre === location.search ? calendari.scrollTop : 0
+  segueix()
   mapa.pinta(visibles, f.trams, f.zona.startsWith('c:') ? f.zona.slice(2) : '', f.area)
 }
 
 form.addEventListener('submit', (e) => e.preventDefault())
-form.addEventListener('input', () => {
+const llegeixFormulari = () => {
   f = {
     ...f,
     q: cerca.value,
@@ -123,10 +127,12 @@ form.addEventListener('input', () => {
     area: zona.value ? [] : f.area,
     nomesData: nomes.checked,
     nomes3D: nomes3D.checked,
-    trams: new Set([...form.querySelectorAll<HTMLInputElement>('#distancies input:checked')].map((x) => Number(x.value))),
+    trams: new Set([...$('distancies').querySelectorAll<HTMLInputElement>('input:checked')].map((x) => Number(x.value))),
   }
   pinta()
-})
+}
+form.addEventListener('input', llegeixFormulari)
+$('distancies').addEventListener('input', llegeixFormulari)
 form.addEventListener('reset', (e) => {
   e.preventDefault()
   f = { q: '', trams: new Set(), mesos: new Set(), zona: '', nomesData: false, nomes3D: false, area: [] }
@@ -152,16 +158,22 @@ contenidor.addEventListener('click', async (e) => {
     boto.disabled = false
     return
   }
-  const dia = (e.target as HTMLElement).closest<HTMLElement>('button.dia')?.dataset.dia
-  if (dia) {
-    // Una cursa de diversos dies surt al dia que comença.
-    const blocs = [...contenidor.querySelectorAll<HTMLElement>('.dia-bloc')].filter((b) => b.dataset.dia! <= dia)
-    blocs.at(-1)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-    return
-  }
   const s = (e.target as HTMLElement).closest('.cursa > summary')
   const c = s && cursaDe(e)
   if (c && !(s.parentElement as HTMLDetailsElement).open) mapa.mostra(c)
 })
+
+// Marca el mes que s'està llegint i, al mòbil, ofereix tornar al mapa.
+const calendari = $('calendari')
+const segueix = () => {
+  const dalt = $('mesos').getBoundingClientRect().bottom + 30
+  const blocs = [...contenidor.querySelectorAll('.mes')]
+  const mes = (blocs.filter((m) => m.getBoundingClientRect().top < dalt).at(-1) ?? blocs[0])?.id
+  mesos.forEach((b, i) => b.classList.toggle('ara', mes === `mes-${i + 1}`))
+  $('alMapa').hidden = ample.matches || scrollY < innerHeight * 0.45
+}
+calendari.addEventListener('scroll', segueix, { passive: true })
+addEventListener('scroll', segueix, { passive: true })
+$('alMapa').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }))
 
 pinta()

@@ -6,7 +6,7 @@ Les curses de muntanya de Catalunya del 2027, en un mapa i un calendari. Es pode
 
 ![Corriolari: el mapa a l'esquerra i el calendari a la dreta](docs/captura.png)
 
-![El recorregut de l’Ultra Pirineu sobre el relleu, amb el perfil a sota](docs/3d.jpg)
+![El recorregut de La Pota Roja sobre el relleu, amb el perfil a sota](docs/3d.jpg)
 
 ## Falta una cursa o hi ha un error?
 
@@ -44,7 +44,7 @@ npm run dev      # servidor local
 npm run build    # valida les dades i genera dist/
 ```
 
-És una web estàtica, sense servidor ni base de dades. `npm run map` torna a generar els límits de comarca i el relleu; només cal si se'n vol canviar l'aspecte.
+És una web estàtica, sense servidor ni base de dades. `npm run map` torna a generar els límits de comarca i la foto aèria del mapa; només cal si se'n vol canviar l'aspecte.
 
 ## Dades
 
@@ -59,5 +59,5 @@ El codi és [MIT](LICENSE). La llicència no cobreix les dades de tercers:
 - Calendaris: de les fonts citades.
 - Comarques: [Institut Cartogràfic i Geològic de Catalunya](https://www.icgc.cat/), CC BY 4.0. Municipis: Generalitat de Catalunya, Dades Obertes.
 - Recorreguts de `public/tracks/`: dels organitzadors de cada cursa; `trackWeb` diu d'on surt cadascun. Si n'organitzes una i no hi vols el teu, [avisa](https://github.com/MrDasix/corriolari/issues/new/choose).
-- Imatge aèria i mapa topogràfic de la vista 3D: ICGC, CC BY 4.0.
+- Foto aèria i mapa topogràfic: ICGC, CC BY 4.0.
 - Relleu: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
