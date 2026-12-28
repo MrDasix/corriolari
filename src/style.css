@@ -129,9 +129,11 @@ summary::-webkit-details-marker { display: none; }
 .cursa[open] { border-color: transparent; }
 .cursa[open] > summary { border-radius: 14px 14px 0 0; margin-top: 4px; }
 /* La cursa triada, al mapa o a la llista: capçalera fosca perquè es trobi d'un cop d'ull. */
-.triada > summary, .triada > summary:hover { background: var(--tinta); color: #fff; opacity: 1; }
+.cursa.triada > summary, .cursa.triada > summary:hover { background: var(--tinta); color: #fff; opacity: 1; }
 .triada > summary :is(.lloc, .fluix, small) { color: #b9c6c1; }
 .triada > summary .te3d { background: #fff; color: var(--tinta); }
+.cursa.triada > summary:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+.triada .mes-info { padding-top: 12px; }
 .triada + .cursa { border-top-color: transparent; }
 .nom { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.008em; line-height: 1.25; }
 .lloc:not(g) { display: block; color: var(--gris); }
