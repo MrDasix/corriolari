@@ -13,6 +13,7 @@
   "license": "MIT",
   "type": "module",
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/d3-geo": "^3.1.1",
     "@types/d3-selection": "^3.0.14",
     "@types/d3-zoom": "^3.0.9",

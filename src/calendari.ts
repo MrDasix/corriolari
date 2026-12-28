@@ -58,6 +58,11 @@ export function fila(c: Cursa, trams: Set<number>) {
   b.type = 'button'
   accions.append(b)
   mes.append(accions)
+  if (c.data || c.fitxa) {
+    const a = el('a', '', 'Pàgina de la cursa')
+    a.href = `/cursa/${c.id}/`
+    mes.append(el('p', 'nota', a))
+  }
   if (!c.inscripcio && !passada(c)) mes.append(el('p', 'nota', c.data ? 'No hem trobat cap pàgina d’inscripció per al 2027. Mira-ho amb l’organització.' : 'La inscripció del 2027 encara no està publicada.'))
   const d = el('details', `cursa${passada(c) ? ' passada' : ''}`, resum, mes)
   d.id = c.id

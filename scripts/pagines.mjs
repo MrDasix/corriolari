@@ -1,6 +1,8 @@
 // Després de `vite build`, escriu a dist/ una pàgina HTML per a cada mes, comarca i cursa, i el sitemap.
 // Tenen fitxa pròpia les curses amb data del 2027 i les que porten "fitxa": true a curses.json.
+import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { imatge } from './imatges.mjs'
 
 const WEB = 'https://cursestrail.cat'
 const DIST = new URL('../dist/', import.meta.url)
@@ -89,7 +91,7 @@ footer{border-top:1px solid #e3e8e6;padding:24px 0 48px;color:#5a6963;font-size:
 @media(max-width:640px){.dins{padding-left:16px;padding-right:16px}.foto .dins{min-height:380px}.cap img{left:calc(76% - var(--x)*15px);top:calc(30% - var(--y)*15px)}.cap i{left:76%;top:30%}.foto h1,.foto p{max-width:none}.foto::after{background:linear-gradient(0deg,#0d2230 38%,#0d223000 80%)}.l li{grid-template-columns:88px 1fr;gap:12px}}
 `.replace(/\n/g, '')
 
-const PEU = `<footer><div class="dins"><p>Confirma sempre la data al web de la cursa abans d'inscriure't. <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Avisa'ns si hi ha cap error</a>.</p><p>Foto aèria: ICGC, CC BY 4.0. <a href="/">Mapa i calendari de totes les curses</a></p></div></footer>`
+const PEU = `<footer><div class="dins"><p>Confirma sempre la data al web de la cursa abans d'inscriure't. <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Avisa'ns si hi ha cap error</a>.</p><p>Foto aèria: ICGC, CC BY 4.0. <a href="/">Mapa i calendari de totes les curses</a></p><p><a href="/privacitat/">Privacitat</a> · <a href="#galetes">Galetes</a></p></div></footer>`
 
 /** Posició d'un punt dins la foto aèria (Mercator), en percentatge. */
 function posicio({ lon, lat }) {
@@ -97,24 +99,79 @@ function posicio({ lon, lat }) {
   return [((lon - caixa.oest) / (caixa.est - caixa.oest)) * 100, ((y(caixa.nord) - y(lat)) / (y(caixa.nord) - y(caixa.sud))) * 100]
 }
 
+const HEX = { verd: '#3ddc84', groc: '#ffd32a', vermell: '#ff4d3d', blanc: '#fff' }
+const color = (c) => (c.distancies.length ? COLORS.find(([m]) => Math.max(...c.distancies.map((d) => d.km)) <= m)[1] : 'blanc')
+const punt = (c) => [...posicio(c), HEX[color(c)]]
+const TOT = { centre: [50, 53], z: 660, radi: 5, sobre: [870, 325], max: 530 }
+
+// Les imatges es fan totes al final. Les que no han canviat surten de .cache/.
+const CACHE = new URL('../.cache/imatges/', import.meta.url)
+const codi = await readFile(new URL('./imatges.mjs', import.meta.url), 'utf8')
+const cua = []
+function demanaImatge(url, dades) {
+  const v = createHash('sha256').update(codi).update(JSON.stringify(dades)).digest('hex').slice(0, 16)
+  const fitxer = `/imatge${url === '/' ? '/portada' : url.replace(/\/$/, '')}.jpg`
+  cua.push({ fitxer, v, dades })
+  return `${WEB}${fitxer}?v=${v.slice(0, 8)}`
+}
+async function fesImatges() {
+  await mkdir(CACHE, { recursive: true })
+  let noves = 0
+  const treballa = async () => {
+    for (let t; (t = cua.pop()); ) {
+      const desada = new URL(`${t.v}.jpg`, CACHE)
+      let b = await readFile(desada).catch(() => null)
+      if (!b) {
+        b = await imatge(t.dades)
+        await writeFile(desada, b)
+        noves++
+      }
+      const f = new URL(`.${t.fitxer}`, DIST)
+      await mkdir(new URL('.', f), { recursive: true })
+      await writeFile(f, b)
+    }
+  }
+  const total = cua.length
+  await Promise.all([1, 2, 3, 4].map(treballa))
+  console.log(`${total} imatges per compartir, ${noves} de noves`)
+}
+
+function metaImatge(src, alt) {
+  return `<meta property="og:image" content="${src}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${h(alt)}"><meta name="twitter:card" content="summary_large_image">`
+}
+const molles = (...l) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: [['Curses Trail', '/'], ...l].map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: WEB + u })),
+})
+
+const ldjson = (graf) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graf }).replace(/</g, '\\u003c')}</script>`
 const urls = ['/']
-async function escriu(url, { titol, descripcio, cap, cos, foto, dades }) {
-  const json = dades ? `<script type="application/ld+json">${JSON.stringify(dades).replace(/</g, '\\u003c')}</script>` : ''
+/** Google talla les descripcions cap als 160 caràcters: es treuen frases del final fins que hi cap. */
+function escurca(t) {
+  const frases = t.split(/(?<=\.) (?=[A-Z])/)
+  while (frases.length > 1 && frases.join(' ').length > 165) frases.pop()
+  return frases.join(' ')
+}
+async function escriu(url, { titol, descripcio, cap, cos, foto, dades = [], compartir, index = true }) {
+  descripcio = escurca(descripcio)
+  const json = dades.length ? ldjson(dades) : ''
+  const src = demanaImatge(url, compartir)
   const [x, y] = foto ? posicio(foto) : []
   const fons = foto ? `<img src="/orto.webp" alt="" width="1500" height="1500"><i></i>` : ''
   const mida = foto ? ` foto" style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--p:${foto.punt}` : ''
   const html = `<!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(titol)}</title><meta name="description" content="${h(descripcio)}"><link rel="canonical" href="${WEB}${url}">
-<meta property="og:title" content="${h(titol)}"><meta property="og:description" content="${h(descripcio)}"><meta property="og:url" content="${WEB}${url}"><meta property="og:site_name" content="Curses Trail"><meta property="og:locale" content="ca_ES">
-<meta name="theme-color" content="#0d2230"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${ESTIL}</style>${json}</head>
+<meta property="og:title" content="${h(titol)}"><meta property="og:description" content="${h(descripcio)}"><meta property="og:url" content="${WEB}${url}"><meta property="og:site_name" content="Curses Trail"><meta property="og:locale" content="ca_ES"><meta property="og:type" content="website">
+${metaImatge(src, `${compartir.titol}. ${compartir.sota.join(". ")}`)}<meta name="robots" content="${index ? "index, follow, max-image-preview:large" : "noindex, follow"}">
+<meta name="theme-color" content="#0d2230"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icona-96.png" sizes="96x96" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preload" href="/assets/${tipus}" as="font" type="font/woff2" crossorigin><style>${ESTIL}</style>${json}</head>
 <body><header class="cap${mida}">${fons}<div class="dins"><a class="marca" href="/">Curses Trail</a>${cap}</div></header>
-<main><div class="dins">${cos}</div></main>${PEU}</body></html>
+<main><div class="dins">${cos}</div></main>${PEU}<script src="/mesura.js" defer></script></body></html>
 `
   const dir = new URL(`.${url}`, DIST)
   await mkdir(dir, { recursive: true })
   await writeFile(new URL('index.html', dir), html)
-  urls.push(url)
+  if (index) urls.push(url)
 }
 
 const kms = (c) => c.distancies.map((d) => `${num(d.km)} km`).join(', ')
@@ -129,7 +186,7 @@ const altresComarques = enllacos(ambPagina.map((c) => [urlComarca(c), c]))
 // --- Curses ---
 for (const c of curses.filter(teFitxa)) {
   const quan = c.data ? `${maj(data(c, true))} de 2027` : 'Data del 2027 per publicar'
-  const cap = `<h1>${h(c.nom)}</h1><p>${quan}<br>${h(c.lloc)}, ${h(c.comarca)}</p>`
+  const cap = `<h1>${h(c.nom)}</h1><p>${quan}<br>${h(c.lloc)}, ${ambPagina.includes(c.comarca) ? `<a href="${urlComarca(c.comarca)}">${h(c.comarca)}</a>` : h(c.comarca)}</p>`
   const ambDesnivell = c.distancies.some((d) => d.desnivell)
   const taula = c.distancies.length
     ? `<h2>Distàncies</h2><table><thead><tr><th>Distància</th>${ambDesnivell ? '<th>Desnivell positiu</th>' : ''}</tr></thead><tbody>${c.distancies
@@ -157,28 +214,33 @@ for (const c of curses.filter(teFitxa)) {
     (ambPagina.includes(c.comarca) ? `<p class="nota"><a href="${urlComarca(c.comarca)}">Totes les curses ${h(aComarca(c.comarca))}</a></p>` : '')
   const dist = kms(c)
   await escriu(`/cursa/${c.id}/`, {
-    titol: `${c.nom} 2027 (${c.lloc}): data, distàncies i inscripció`,
+    titol: [`${c.nom} 2027 (${c.lloc}): data, distàncies i inscripció`, `${c.nom} 2027 (${c.lloc}): data i distàncies`, `${c.nom} 2027 (${c.lloc})`].find((t, i) => t.length <= 70 || i === 2),
     descripcio: `${c.nom}, cursa de muntanya ${aComarca(c.comarca)} (${c.lloc}). ${quan}.${dist ? ` Distàncies: ${dist}.` : ''} Web, mapa i inscripció.`,
     cap,
     cos,
-    foto: { ...c, punt: { verd: '#3ddc84', groc: '#ffd32a', vermell: '#ff4d3d', blanc: '#fff' }[COLORS.find(([m]) => Math.max(0, ...c.distancies.map((d) => d.km)) <= m)[1]] },
-    dades: c.data && {
-      '@context': 'https://schema.org',
-      '@type': 'SportsEvent',
-      name: `${c.nom} 2027`,
-      sport: 'Trail running',
-      startDate: c.data,
-      endDate: c.dataFi ?? c.data,
-      eventStatus: 'https://schema.org/EventScheduled',
-      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-      url: `${WEB}/cursa/${c.id}/`,
-      ...(c.web && { sameAs: c.web }),
-      location: {
-        '@type': 'Place',
-        name: c.lloc,
-        address: { '@type': 'PostalAddress', addressLocality: c.municipi, addressRegion: 'Catalunya', addressCountry: 'ES' },
-      },
-    },
+    foto: { ...c, punt: HEX[color(c)] },
+    compartir: { titol: c.nom, sota: [quan, `${c.lloc}, ${c.comarca}`], punts: [punt(c)], centre: posicio(c), z: 2000, radi: 15 },
+    dades: [
+      molles(...(ambPagina.includes(c.comarca) ? [[c.comarca, urlComarca(c.comarca)]] : []), [c.nom, `/cursa/${c.id}/`]),
+      ...(c.data ? [{
+        '@type': 'SportsEvent',
+        name: `${c.nom} 2027`,
+        description: `Cursa de muntanya ${aComarca(c.comarca)}${dist ? `, amb distàncies de ${dist}` : ''}.`,
+        sport: 'Trail running',
+        startDate: c.data,
+        endDate: c.dataFi ?? c.data,
+        eventStatus: 'https://schema.org/EventScheduled',
+        eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+        url: `${WEB}/cursa/${c.id}/`,
+        image: `${WEB}/imatge/cursa/${c.id}.jpg`,
+        ...(c.web && { sameAs: c.web }),
+        location: {
+          '@type': 'Place',
+          name: c.lloc,
+          address: { '@type': 'PostalAddress', addressLocality: c.municipi, addressRegion: 'Catalunya', addressCountry: 'ES' },
+        },
+      }] : []),
+    ],
   })
 }
 
@@ -194,13 +256,23 @@ const intro = (l) => {
   const n = l.filter((c) => c.data).length
   return `${quantes(l.length)}, ${n === l.length ? 'totes' : n || 'cap'} amb la data del 2027 publicada.`
 }
+/** Enquadra a la imatge tots els punts d'una comarca. */
+function marc(l) {
+  const ps = l.map(posicio)
+  const [xs, ys] = [ps.map((p) => p[0]), ps.map((p) => p[1])]
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const z = Math.round(Math.min(2000, 38000 / Math.max(1, x1 - x0), 42000 / Math.max(1, y1 - y0)))
+  return { centre: [(x0 + x1) / 2, (y0 + y1) / 2], z, radi: 11, sobre: [900, 315] }
+}
 for (const c of ambPagina) {
   const l = comarques.get(c)
   await escriu(urlComarca(c), {
     titol: `Curses trail i de muntanya ${aComarca(c)} 2027`,
-    descripcio: `Calendari de curses de muntanya ${aComarca(c)} el 2027: ${l.slice(0, 4).map((x) => x.nom).join(', ')}${l.length > 4 ? ' i més' : ''}. Dates, distàncies i inscripcions.`,
+    descripcio: `Calendari de curses de muntanya ${aComarca(c)} el 2027: ${l.slice(0, 3).map((x) => x.nom).join(', ')}${l.length > 3 ? ' i més' : ''}. Dates, distàncies i inscripcions.`,
     cap: `<h1>Curses de muntanya ${h(aComarca(c))} 2027</h1><p>${intro(l)}</p>`,
     cos: `<div class="botons" style="margin:0 0 30px"><a class="boto ple" href="/?zona=${encodeURIComponent(`c:${c}`)}">Mira-les al mapa</a></div>${separa(l)}<h2>Altres comarques</h2>${altresComarques}`,
+    compartir: { titol: `Curses trail ${aComarca(c)} 2027`, sota: [quantes(l.length)], punts: l.map(punt), ...marc(l) },
+    dades: [molles([c, urlComarca(c)])],
   })
 }
 for (let m = 1; m <= 12; m++) {
@@ -211,16 +283,49 @@ for (let m = 1; m <= 12; m++) {
     descripcio: `Totes les curses de muntanya ${deMes(m)} de 2027 a Catalunya, amb dates, distàncies, desnivells i enllaços d'inscripció.`,
     cap: `<h1>Curses trail ${deMes(m)} de 2027 a Catalunya</h1><p>${intro(l)}</p>`,
     cos: `<div class="botons" style="margin:0 0 30px"><a class="boto ple" href="/?mes=${m}">Mira-les al mapa</a></div>${separa(l)}<h2>Altres mesos</h2>${altresMesos}`,
+    compartir: { titol: `Curses trail ${deMes(m)} de 2027`, sota: ['Catalunya', quantes(l.length)], punts: l.map(punt), ...TOT, radi: 7 },
+    dades: [molles([maj(MESOS[m - 1]), urlMes(m)])],
   })
 }
 
+// --- Privacitat ---
+await escriu('/privacitat/', {
+  titol: 'Privacitat i galetes · Curses Trail',
+  descripcio: 'Quines dades recull cursestrail.cat i com canviar-ne les preferències.',
+  index: false,
+  cap: '<h1>Privacitat i galetes</h1>',
+  compartir: { titol: 'Curses Trail', sota: ['Privacitat i galetes'], punts: [], ...TOT },
+  cos: `<div style="max-width:42em"><p>Per fer servir la web no cal registrar-se ni donar cap dada, i no hi ha publicitat.</p>
+<h2>Estadístiques</h2><p>Si ho acceptes, comptem les visites amb Google Analytics, carregat amb Google Tag Manager. Google rep les pàgines que mires, els enllaços que cliques, el tipus de dispositiu i la ubicació aproximada, i desa al navegador galetes que comencen per <strong>_ga</strong> i duren fins a dos anys. Ho fem servir per saber quines curses i pàgines interessen més. Si ho rebutges, no es carrega res de Google.</p><p class="nota">Google pot tractar aquestes dades fora de la Unió Europea. <a href="https://policies.google.com/technologies/partner-sites?hl=ca">Com les fa servir Google</a>.</p>
+<div class="botons"><a class="boto ple" href="#galetes">Canvia les preferències</a></div>
+<h2>La teva elecció</h2><p>Es desa al teu navegador, no al servidor, per no tornar-t'ho a preguntar.</p>
+<h2>Registre del servidor</h2><p>Com a qualsevol web, el servidor anota l'adreça IP, l'hora i la pàgina demanada per detectar errors i abusos. Aquests registres s'esborren al cap d'uns quinze dies.</p>
+<h2>Mapes</h2><p>En apropar el mapa, el teu navegador demana la foto aèria a l'Institut Cartogràfic i Geològic de Catalunya. Els recorreguts en 3D també demanen el relleu a Terrain Tiles, allotjat a Amazon Web Services. Aquests serveis veuen la teva adreça IP.</p>
+<h2>Contacte</h2><p>Per a qualsevol dubte o per exercir els teus drets, <a href="https://github.com/MrDasix/corriolari/issues">escriu-nos a GitHub</a>. No hi posis dades personals, perquè és públic. També pots reclamar a l'<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p></div>`,
+})
+
 // --- Portada, sitemap i robots ---
 const portada = new URL('index.html', DIST)
-const html = await readFile(portada, 'utf8')
-const forat = '<!-- pagines -->'
-if (!html.includes(forat)) throw new Error(`A index.html hi falta ${forat}`)
+let html = await readFile(portada, 'utf8')
+const posa = (forat, text) => {
+  if (!html.includes(forat)) throw new Error(`A index.html hi falta ${forat}`)
+  html = html.replace(forat, () => text)
+}
 const plega = (t, l) => `<details class="index"><summary>${t}</summary>${l.replace(' class="t"', '')}</details>`
-await writeFile(portada, html.replace(forat, plega('Curses per mes', altresMesos) + plega('Curses per comarca', altresComarques)))
+const ambData = curses.filter((c) => c.data).length
+posa('<!-- pagines -->', plega('Curses per mes', altresMesos) + plega('Curses per comarca', altresComarques))
+// Sense JavaScript (i per als cercadors que no l'executen), la llista de les curses amb data.
+posa('<!-- llista -->', `<noscript><h2>Curses de muntanya de Catalunya amb data del 2027</h2>${llista(ordena(curses.filter((c) => c.data)))}</noscript>`)
+const src = demanaImatge('/', { titol: 'Curses trail a Catalunya 2027', sota: [`${curses.length} curses en un mapa`, 'i un calendari'], punts: ordena(curses).map(punt), ...TOT })
+posa(
+  '<!-- meta -->',
+  metaImatge(src, `Mapa de Catalunya amb les ${curses.length} curses de muntanya`) +
+    ldjson([
+      { '@type': 'WebSite', '@id': `${WEB}/#web`, name: 'Curses Trail', alternateName: 'cursestrail.cat', url: `${WEB}/`, inLanguage: 'ca', description: `Mapa i calendari de ${curses.length} curses de muntanya de Catalunya, ${ambData} amb la data del 2027.` },
+    ]),
+)
+await writeFile(portada, html)
+await fesImatges()
 await writeFile(new URL('sitemap.xml', DIST), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${WEB}${u}</loc></url>`).join('\n')}\n</urlset>\n`)
 await writeFile(new URL('robots.txt', DIST), `User-agent: *\nAllow: /\n\nSitemap: ${WEB}/sitemap.xml\n`)
 console.log(`${urls.length - 1} pàgines: ${curses.filter(teFitxa).length} curses, ${ambPagina.length} comarques i els mesos`)

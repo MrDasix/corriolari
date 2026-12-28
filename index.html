@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Curses trail a Catalunya 2027: mapa i calendari · Curses Trail</title>
-    <meta name="description" content="Totes les curses de muntanya de Catalunya del 2027 en un mapa i un calendari. Filtra per distància, mes i comarca." />
+    <meta name="description" content="Totes les curses trail i de muntanya de Catalunya del 2027 en un mapa i un calendari. Filtra per distància, mes i comarca, i ves directe al web i a la inscripció." />
     <meta property="og:title" content="Curses trail a Catalunya 2027: mapa i calendari" />
-    <meta property="og:description" content="Totes les curses de muntanya de Catalunya en un mapa i un calendari." />
+    <meta property="og:description" content="Totes les curses de muntanya de Catalunya en un mapa i un calendari, amb distàncies, webs, inscripcions i recorreguts en 3D." />
     <meta property="og:locale" content="ca_ES" />
     <meta name="theme-color" content="#0d2230" />
     <meta property="og:site_name" content="Curses Trail" />
@@ -14,6 +14,11 @@
     <meta property="og:url" content="https://cursestrail.cat/" />
     <link rel="canonical" href="https://cursestrail.cat/" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icona-96.png" sizes="96x96" type="image/png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <!-- meta -->
   </head>
   <body>
     <a class="salta" href="#calendari">Ves al calendari</a>
@@ -47,11 +52,13 @@
           <p class="recompte" id="recompte" role="status"></p>
           <button type="reset" id="neteja" form="filtres" hidden>Treu els filtres</button>
         </div>
-        <div id="llista"></div>
+        <div id="llista"><!-- llista --></div>
         <footer>
           <nav>
             <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Afegeix o corregeix una cursa</a>
             <a href="https://github.com/MrDasix/corriolari">Codi obert a GitHub</a>
+            <a href="/privacitat/">Privacitat</a>
+            <a href="#galetes">Galetes</a>
           </nav>
           <!-- pagines -->
           <p>
@@ -79,5 +86,6 @@
     </main>
     <button type="button" class="al-mapa" id="alMapa" hidden>Torna al mapa</button>
     <script type="module" src="/src/main.ts"></script>
+    <script src="/mesura.js" defer></script>
   </body>
 </html>

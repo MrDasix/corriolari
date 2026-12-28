@@ -45,7 +45,7 @@ npm run dev      # servidor local
 npm run build    # valida les dades i genera dist/
 ```
 
-És una web estàtica, sense servidor ni base de dades. `npm run build` també escriu una pàgina per a cada mes, comarca i cursa, i el sitemap (`scripts/pagines.mjs`); amb `npm run dev` no hi són. `npm run map` torna a generar els límits de comarca i la foto aèria del mapa; només cal si se'n vol canviar l'aspecte.
+És una web estàtica, sense servidor ni base de dades. `npm run build` també escriu una pàgina per a cada mes, comarca i cursa, la imatge per compartir de cadascuna i el sitemap (`scripts/pagines.mjs`); amb `npm run dev` no hi són. `npm run map` torna a generar els límits de comarca i la foto aèria del mapa; només cal si se'n vol canviar l'aspecte.
 
 ## Dades
 
@@ -62,3 +62,6 @@ El codi és [MIT](LICENSE). La llicència no cobreix les dades de tercers:
 - Recorreguts de `public/tracks/`: dels organitzadors de cada cursa; `trackWeb` diu d'on surt cadascun. Si n'organitzes una i no hi vols el teu, [avisa](https://github.com/MrDasix/corriolari/issues/new/choose).
 - Foto aèria i mapa topogràfic: ICGC, CC BY 4.0.
 - Relleu: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- Tipografia: [Hanken Grotesk](scripts/fonts/OFL.txt), OFL 1.1.
+
+Si en fas una còpia, canvia o treu l'identificador de Google Tag Manager de `public/mesura.js`.
