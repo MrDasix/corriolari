@@ -1,6 +1,6 @@
 import '@fontsource-variable/hanken-grotesk/wght.css'
 import './style.css'
-import { llista, passada } from './calendari'
+import { llista, omple, ompleGrup, passada } from './calendari'
 import { curses, MESOS, TRAMS, type Cursa } from './dades'
 import { escriuURL, filtra, llegeixURL, zones } from './filtres'
 import { Mapa } from './mapa'
@@ -74,12 +74,14 @@ function obre(c: Cursa) {
     mostraPassades = true
     pinta()
   }
+  if (!c.data) document.querySelectorAll(`#mes-${c.mes} .sense-data`).forEach(ompleGrup)
   const d = document.getElementById(c.id) as HTMLDetailsElement | null
   if (!d) return
   // Es tanca l'anterior, perquè no s'acumulin fitxes obertes.
   if (triada && triada !== c.id) document.getElementById(triada)?.removeAttribute('open')
   const grup = d.closest<HTMLDetailsElement>('.sense-data')
   if (grup) grup.open = true
+  omple(d, c)
   d.open = true
   marca(c.id)
   mapa.mostra(c)
@@ -147,8 +149,8 @@ function pinta() {
   }
   contenidor.replaceChildren(llista(visibles, f.trams, !!f.q || visibles.length <= 25))
   if (triada) marca(visibles.some((c) => c.id === triada) ? triada : '')
-  calendari.scrollTop = filtre === location.search ? calendari.scrollTop : 0
-  segueix()
+  if (filtre !== location.search) calendari.scrollTop = 0
+  requestAnimationFrame(segueix)
   mapa.pinta(visibles, f.trams, f.zona.startsWith('c:') ? f.zona.slice(2) : '', f.area)
 }
 
@@ -197,11 +199,27 @@ contenidor.addEventListener('click', (e) => {
   const s = (e.target as HTMLElement).closest('.cursa > summary')
   const c = s && cursaDe(e)
   if (!c) return
+  omple(s.parentElement!, c)
   if (!(s.parentElement as HTMLDetailsElement).open) {
     marca(c.id)
     mapa.mostra(c)
   } else if (c.id === triada) marca('')
 })
+
+// També quan l'obre el navegador, per exemple amb la cerca de text.
+contenidor.addEventListener(
+  'toggle',
+  (e) => {
+    const d = e.target as HTMLDetailsElement
+    const c = perId.get(d.id)
+    if (c && d.open) omple(d, c)
+    if (d.matches('.sense-data')) {
+      ompleGrup(d)
+      if (triada) marca(triada)
+    }
+  },
+  true,
+)
 
 // Marca el mes que s'està llegint i, al mòbil, ofereix tornar al mapa.
 const calendari = $('calendari')

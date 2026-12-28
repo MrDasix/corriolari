@@ -63,7 +63,9 @@ export function dataLlarga(iso: string, fi?: string) {
     : `${a.getDate()} ${de(MESOS[a.getMonth()])} – ${b.getDate()} ${de(MESOS[b.getMonth()])}`
 }
 
-export const num = (n: number) => n.toLocaleString('ca-ES', { maximumFractionDigits: 1 })
+// Un sol formatador: `toLocaleString` en crea un de nou cada vegada i es nota al mòbil.
+const format = new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 1 })
+export const num = (n: number) => format.format(n)
 
 export const normalitza = (s: string) =>
   s

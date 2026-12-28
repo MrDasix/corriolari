@@ -64,4 +64,4 @@ El codi és [MIT](LICENSE). La llicència no cobreix les dades de tercers:
 - Relleu: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Tipografia: [Hanken Grotesk](scripts/fonts/OFL.txt), OFL 1.1.
 
-Si en fas una còpia, canvia o treu l'identificador de Google Tag Manager de `public/mesura.js`.
+Si en fas una còpia, canvia o treu l'identificador de Google Tag Manager de `scripts/pagines.mjs`.

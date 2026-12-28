@@ -2,6 +2,7 @@
 <html lang="ca">
   <head>
     <meta charset="utf-8" />
+    <!-- mesura -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Curses trail a Catalunya 2027: mapa i calendari · Curses Trail</title>
     <meta name="description" content="Totes les curses trail i de muntanya de Catalunya del 2027 en un mapa i un calendari. Filtra per distància, mes i comarca, i ves directe al web i a la inscripció." />
@@ -13,6 +14,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://cursestrail.cat/" />
     <link rel="canonical" href="https://cursestrail.cat/" />
+    <link rel="preload" href="./orto.webp" as="image" type="image/webp" fetchpriority="high" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="./icona-96.png" sizes="96x96" type="image/png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -58,7 +60,6 @@
             <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Afegeix o corregeix una cursa</a>
             <a href="https://github.com/MrDasix/corriolari">Codi obert a GitHub</a>
             <a href="/privacitat/">Privacitat</a>
-            <a href="#galetes">Galetes</a>
           </nav>
           <!-- pagines -->
           <p>
@@ -86,6 +87,5 @@
     </main>
     <button type="button" class="al-mapa" id="alMapa" hidden>Torna al mapa</button>
     <script type="module" src="/src/main.ts"></script>
-    <script src="/mesura.js" defer></script>
   </body>
 </html>

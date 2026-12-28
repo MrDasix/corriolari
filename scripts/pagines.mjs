@@ -75,7 +75,7 @@ h2{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:3
 h2:first-child{margin-top:0}
 .botons{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
 .boto{display:inline-flex;align-items:center;min-height:44px;padding:8px 20px;border-radius:99px;background:#eef2f0;font-weight:650;text-decoration:none}
-.boto:hover{background:#dfe6e3}.ple{background:#12201c;color:#fff}.ple:hover{background:#30443d}
+.boto:hover{background:#dfe6e3}.ple{background:#12201c;color:#fff}button.boto{border:0;font:inherit;font-weight:650;cursor:pointer}.ple:hover{background:#30443d}
 table{border-collapse:collapse;width:100%;max-width:560px;font-variant-numeric:tabular-nums}
 th{font-size:14px;font-weight:500;color:#5a6963;text-align:left;padding:6px 16px 6px 0}
 td{border-top:1px solid #e3e8e6;padding:11px 16px 11px 0}td:first-child{font-size:19px;font-weight:700}
@@ -91,7 +91,7 @@ footer{border-top:1px solid #e3e8e6;padding:24px 0 48px;color:#5a6963;font-size:
 @media(max-width:640px){.dins{padding-left:16px;padding-right:16px}.foto .dins{min-height:380px}.cap img{left:calc(76% - var(--x)*15px);top:calc(30% - var(--y)*15px)}.cap i{left:76%;top:30%}.foto h1,.foto p{max-width:none}.foto::after{background:linear-gradient(0deg,#0d2230 38%,#0d223000 80%)}.l li{grid-template-columns:88px 1fr;gap:12px}}
 `.replace(/\n/g, '')
 
-const PEU = `<footer><div class="dins"><p>Confirma sempre la data al web de la cursa abans d'inscriure't. <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Avisa'ns si hi ha cap error</a>.</p><p>Foto aèria: ICGC, CC BY 4.0. <a href="/">Mapa i calendari de totes les curses</a></p><p><a href="/privacitat/">Privacitat</a> · <a href="#galetes">Galetes</a></p></div></footer>`
+const PEU = `<footer><div class="dins"><p>Confirma sempre la data al web de la cursa abans d'inscriure't. <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Avisa'ns si hi ha cap error</a>.</p><p>Foto aèria: ICGC, CC BY 4.0. <a href="/">Mapa i calendari de totes les curses</a></p><p><a href="/privacitat/">Privacitat</a></p></div></footer>`
 
 /** Posició d'un punt dins la foto aèria (Mercator), en percentatge. */
 function posicio({ lon, lat }) {
@@ -144,6 +144,13 @@ const molles = (...l) => ({
   itemListElement: [['Curses Trail', '/'], ...l].map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: WEB + u })),
 })
 
+// Google Tag Manager, amb GA4 a dins. Només estadístiques: la part de publicitat queda denegada.
+// No es carrega si l'usuari l'ha desactivat a /privacitat/.
+const GTM = 'GTM-KKX4STM8'
+const MESURA = `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+try{var noMesuris=localStorage.getItem('estadistiques')==='no'}catch(e){}
+noMesuris||(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM}');</script>`
 const ldjson = (graf) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graf }).replace(/</g, '\\u003c')}</script>`
 const urls = ['/']
 /** Google talla les descripcions cap als 160 caràcters: es treuen frases del final fins que hi cap. */
@@ -160,13 +167,13 @@ async function escriu(url, { titol, descripcio, cap, cos, foto, dades = [], comp
   const fons = foto ? `<img src="/orto.webp" alt="" width="1500" height="1500"><i></i>` : ''
   const mida = foto ? ` foto" style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--p:${foto.punt}` : ''
   const html = `<!doctype html>
-<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ca"><head><meta charset="utf-8">${MESURA}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(titol)}</title><meta name="description" content="${h(descripcio)}"><link rel="canonical" href="${WEB}${url}">
 <meta property="og:title" content="${h(titol)}"><meta property="og:description" content="${h(descripcio)}"><meta property="og:url" content="${WEB}${url}"><meta property="og:site_name" content="Curses Trail"><meta property="og:locale" content="ca_ES"><meta property="og:type" content="website">
 ${metaImatge(src, `${compartir.titol}. ${compartir.sota.join(". ")}`)}<meta name="robots" content="${index ? "index, follow, max-image-preview:large" : "noindex, follow"}">
 <meta name="theme-color" content="#0d2230"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icona-96.png" sizes="96x96" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preload" href="/assets/${tipus}" as="font" type="font/woff2" crossorigin><style>${ESTIL}</style>${json}</head>
 <body><header class="cap${mida}">${fons}<div class="dins"><a class="marca" href="/">Curses Trail</a>${cap}</div></header>
-<main><div class="dins">${cos}</div></main>${PEU}<script src="/mesura.js" defer></script></body></html>
+<main><div class="dins">${cos}</div></main>${PEU}</body></html>
 `
   const dir = new URL(`.${url}`, DIST)
   await mkdir(dir, { recursive: true })
@@ -291,14 +298,19 @@ for (let m = 1; m <= 12; m++) {
 // --- Privacitat ---
 await escriu('/privacitat/', {
   titol: 'Privacitat i galetes · Curses Trail',
-  descripcio: 'Quines dades recull cursestrail.cat i com canviar-ne les preferències.',
+  descripcio: 'Quines dades recull cursestrail.cat i com desactivar les estadístiques.',
   index: false,
   cap: '<h1>Privacitat i galetes</h1>',
   compartir: { titol: 'Curses Trail', sota: ['Privacitat i galetes'], punts: [], ...TOT },
   cos: `<div style="max-width:42em"><p>Per fer servir la web no cal registrar-se ni donar cap dada, i no hi ha publicitat.</p>
-<h2>Estadístiques</h2><p>Si ho acceptes, comptem les visites amb Google Analytics, carregat amb Google Tag Manager. Google rep les pàgines que mires, els enllaços que cliques, el tipus de dispositiu i la ubicació aproximada, i desa al navegador galetes que comencen per <strong>_ga</strong> i duren fins a dos anys. Ho fem servir per saber quines curses i pàgines interessen més. Si ho rebutges, no es carrega res de Google.</p><p class="nota">Google pot tractar aquestes dades fora de la Unió Europea. <a href="https://policies.google.com/technologies/partner-sites?hl=ca">Com les fa servir Google</a>.</p>
-<div class="botons"><a class="boto ple" href="#galetes">Canvia les preferències</a></div>
-<h2>La teva elecció</h2><p>Es desa al teu navegador, no al servidor, per no tornar-t'ho a preguntar.</p>
+<h2>Estadístiques</h2><p>Comptem les visites amb Google Analytics, carregat amb Google Tag Manager. Google rep les pàgines que mires, els enllaços que cliques, el tipus de dispositiu i la ubicació aproximada, i desa al navegador galetes que comencen per <strong>_ga</strong> i duren fins a dos anys. Ho fem servir per saber quines curses i pàgines interessen més.</p><p class="nota">Google pot tractar aquestes dades fora de la Unió Europea. <a href="https://policies.google.com/technologies/partner-sites?hl=ca">Com les fa servir Google</a>.</p>
+<div class="botons"><button class="boto ple" id="mesura" type="button">Desactiva les estadístiques</button></div>
+<p class="nota">Si les desactives, en aquest navegador no es carregarà res de Google. L'elecció es desa al navegador, no al servidor.</p>
+<script>
+(function(){var b=document.getElementById('mesura'),no=false;try{no=localStorage.getItem('estadistiques')==='no'}catch(e){}
+if(no){b.textContent='Activa les estadístiques';document.cookie.split('; ').forEach(function(g){var n=g.split('=')[0];if(n.indexOf('_ga')===0)['','; domain=.'+location.hostname].forEach(function(d){document.cookie=n+'=; path=/; max-age=0'+d})})}
+b.onclick=function(){try{no?localStorage.removeItem('estadistiques'):localStorage.setItem('estadistiques','no')}catch(e){}location.reload()}})()
+</script>
 <h2>Registre del servidor</h2><p>Com a qualsevol web, el servidor anota l'adreça IP, l'hora i la pàgina demanada per detectar errors i abusos. Aquests registres s'esborren al cap d'uns quinze dies.</p>
 <h2>Mapes</h2><p>En apropar el mapa, el teu navegador demana la foto aèria a l'Institut Cartogràfic i Geològic de Catalunya. Els recorreguts en 3D també demanen el relleu a Terrain Tiles, allotjat a Amazon Web Services. Aquests serveis veuen la teva adreça IP.</p>
 <h2>Contacte</h2><p>Per a qualsevol dubte o per exercir els teus drets, <a href="https://github.com/MrDasix/corriolari/issues">escriu-nos a GitHub</a>. No hi posis dades personals, perquè és públic. També pots reclamar a l'<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p></div>`,
@@ -313,6 +325,7 @@ const posa = (forat, text) => {
 }
 const plega = (t, l) => `<details class="index"><summary>${t}</summary>${l.replace(' class="t"', '')}</details>`
 const ambData = curses.filter((c) => c.data).length
+posa('<!-- mesura -->', MESURA)
 posa('<!-- pagines -->', plega('Curses per mes', altresMesos) + plega('Curses per comarca', altresComarques))
 // Sense JavaScript (i per als cercadors que no l'executen), la llista de les curses amb data.
 posa('<!-- llista -->', `<noscript><h2>Curses de muntanya de Catalunya amb data del 2027</h2>${llista(ordena(curses.filter((c) => c.data)))}</noscript>`)

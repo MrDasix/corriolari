@@ -45,6 +45,14 @@ export function fila(c: Cursa, trams: Set<number>) {
   const quan = c.dataFi ? `${dataLlarga(c.data!, c.dataFi)} · ` : ''
   const resum = el('summary', '', el('span', 'nom', c.nom, teTrack(c) && el('span', 'te3d', '3D')), el('span', 'lloc', `${quan}${c.lloc}, ${c.comarca}`), c.distancies.length ? dist : el('span', 'dist fluix', 'Distàncies per publicar'))
 
+  const d = el('details', `cursa${passada(c) ? ' passada' : ''}`, resum)
+  d.id = c.id
+  return d
+}
+
+/** Escriu el detall d'una cursa el primer cop que s'obre: fer-los tots d'entrada alenteix l'arrencada. */
+export function omple(fila: HTMLElement, c: Cursa) {
+  if (fila.querySelector('.mes-info')) return
   const mes = el('div', 'mes-info')
   if (c.data) mes.append(el('p', '', `${c.dataFi ? 'Del' : DIES_LLARGS[aDate(c.data).getDay()]} ${dataLlarga(c.data, c.dataFi).replace('–', c.dataFi ? ' al ' : '–')} de 2027. Font de la data: ${c.font === 'Web oficial' ? 'web de la cursa' : c.font}.`))
   else if (c.edicio2026) mes.append(el('p', '', `Encara no té data per al 2027. L'edició de 2026 estava prevista per al ${dataLlarga(c.edicio2026)}.`))
@@ -64,9 +72,14 @@ export function fila(c: Cursa, trams: Set<number>) {
     mes.append(el('p', 'nota', a))
   }
   if (!c.inscripcio && !passada(c)) mes.append(el('p', 'nota', c.data ? 'No hem trobat cap pàgina d’inscripció per al 2027. Mira-ho amb l’organització.' : 'La inscripció del 2027 encara no està publicada.'))
-  const d = el('details', `cursa${passada(c) ? ' passada' : ''}`, resum, mes)
-  d.id = c.id
-  return d
+  fila.append(mes)
+}
+
+/** Files de les curses sense data: no es creen fins que s'obre el seu grup. */
+const pendents = new WeakMap<Element, () => void>()
+export function ompleGrup(grup: Element) {
+  pendents.get(grup)?.()
+  pendents.delete(grup)
 }
 
 export function llista(curses: Cursa[], trams: Set<number>, obreSenseData: boolean) {
@@ -87,8 +100,12 @@ export function llista(curses: Cursa[], trams: Set<number>, obreSenseData: boole
     }
     if (sense.length) {
       const n = `${sense.length} ${sense.length === 1 ? 'cursa' : 'curses'} sense data`
-      const d = el('details', 'sense-data', el('summary', '', n), el('div', '', ...sense.map((c) => fila(c, trams))))
-      d.open = obreSenseData || !ambData.length
+      const d = el('details', 'sense-data', el('summary', '', n))
+      pendents.set(d, () => d.append(el('div', '', ...sense.map((c) => fila(c, trams)))))
+      if (obreSenseData || !ambData.length) {
+        ompleGrup(d)
+        d.open = true
+      }
       cos.append(d)
     }
     const s = el('section', 'mes', el('h2', '', MESOS[m - 1][0].toUpperCase() + MESOS[m - 1].slice(1), el('span', '', `${cs.length} ${cs.length === 1 ? 'cursa' : 'curses'}`)), cos)
