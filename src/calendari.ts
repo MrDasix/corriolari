@@ -1,3 +1,4 @@
+import { preferits } from './preferits'
 import { aDate, dataLlarga, DIES, MESOS, num, teTrack, tram, TRAMS, type Cursa } from './dades'
 
 type Fill = Node | string | null | undefined | false
@@ -34,6 +35,22 @@ function nomWeb(url: string) {
   return any ? `Pàgina de l'edició ${any[0]}` : 'Web i informació'
 }
 
+/** Posa el cor ple o buit segons si la cursa està desada. */
+export function pintaCor(b: HTMLElement) {
+  b.setAttribute('aria-pressed', String(preferits().has(b.dataset.cursa!)))
+}
+
+function cor(c: Cursa) {
+  const b = el('button', 'cor')
+  b.type = 'button'
+  b.dataset.cursa = c.id
+  b.title = 'Desa-la a les meves'
+  b.setAttribute('aria-label', `Desa ${c.nom} a les meves`)
+  b.append(document.querySelector('.cor-dibuix')!.cloneNode(true))
+  pintaCor(b)
+  return b
+}
+
 export function fila(c: Cursa, trams: Set<number>) {
   const dist = el('span', 'dist')
   for (const d of c.distancies) {
@@ -47,7 +64,7 @@ export function fila(c: Cursa, trams: Set<number>) {
 
   const d = el('details', `cursa${passada(c) ? ' passada' : ''}`, resum)
   d.id = c.id
-  return d
+  return el('div', 'fila', d, cor(c))
 }
 
 /** Escriu el detall d'una cursa el primer cop que s'obre: fer-los tots d'entrada alenteix l'arrencada. */
@@ -65,6 +82,11 @@ export function omple(fila: HTMLElement, c: Cursa) {
   const b = el('button', 'boto obre3d', ambTrack ? 'Recorregut en 3D' : 'Relleu en 3D')
   b.type = 'button'
   accions.append(b)
+  if (c.data && !passada(c)) {
+    const a = el('button', 'boto agenda', 'Afegeix al calendari')
+    a.type = 'button'
+    accions.append(a)
+  }
   mes.append(accions)
   if (c.data || c.fitxa) {
     const a = el('a', '', 'Pàgina de la cursa')

@@ -1,9 +1,11 @@
 import '@fontsource-variable/hanken-grotesk/wght.css'
 import './style.css'
-import { llista, omple, ompleGrup, passada } from './calendari'
+import { afegeixAlCalendari } from './agenda'
+import { llista, omple, ompleGrup, passada, pintaCor } from './calendari'
 import { curses, MESOS, TRAMS, type Cursa } from './dades'
 import { escriuURL, filtra, llegeixURL, zones } from './filtres'
 import { Mapa } from './mapa'
+import { alterna, enCanviar, preferits } from './preferits'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const form = $<HTMLFormElement>('filtres')
@@ -11,6 +13,7 @@ const cerca = form.elements.namedItem('q') as HTMLInputElement
 const zona = $<HTMLSelectElement>('zona')
 const nomes = form.elements.namedItem('data') as HTMLInputElement
 const nomes3D = form.elements.namedItem('tresd') as HTMLInputElement
+const meves = form.elements.namedItem('meves') as HTMLInputElement
 const contenidor = $('llista')
 const perId = new Map(curses.map((c) => [c.id, c]))
 
@@ -116,8 +119,9 @@ function pinta() {
   zona.value = f.zona
   nomes.checked = f.nomesData
   nomes3D.checked = f.nomes3D
+  meves.checked = f.meves
   $('distancies').querySelectorAll<HTMLInputElement>('input').forEach((x) => (x.checked = f.trams.has(Number(x.value))))
-  const actius = !!(f.q || f.trams.size || f.mesos.size || f.zona || f.nomesData || f.nomes3D || f.area.length)
+  const actius = !!(f.q || f.trams.size || f.mesos.size || f.zona || f.nomesData || f.nomes3D || f.meves || f.area.length)
   $('neteja').hidden = !actius
 
   const compte = Array<number>(13).fill(0)
@@ -135,7 +139,8 @@ function pinta() {
   const visibles = mostraPassades ? res : res.filter((c) => !passada(c))
   const ambData = visibles.filter((c) => c.data).length
   const r = $('recompte')
-  if (!visibles.length) r.textContent = fetes ? 'Totes les curses d’aquesta cerca ja s’han fet.' : 'Cap cursa amb aquests filtres. Prova de treure’n algun.'
+  if (f.meves && !preferits().size) r.textContent = 'Encara no n’has desat cap. Toca el cor d’una cursa i la trobaràs aquí.'
+  else if (!visibles.length) r.textContent = fetes ? 'Totes les curses d’aquesta cerca ja s’han fet.' : 'Cap cursa amb aquests filtres. Prova de treure’n algun.'
   else r.textContent = `${visibles.length} ${visibles.length === 1 ? 'cursa' : 'curses'}, ${ambData} amb data publicada`
   if (fetes) {
     const b = document.createElement('button')
@@ -163,6 +168,7 @@ const llegeixFormulari = () => {
     area: zona.value ? [] : f.area,
     nomesData: nomes.checked,
     nomes3D: nomes3D.checked,
+    meves: meves.checked,
     trams: new Set([...$('distancies').querySelectorAll<HTMLInputElement>('input:checked')].map((x) => Number(x.value))),
   }
   pinta()
@@ -171,12 +177,12 @@ form.addEventListener('input', llegeixFormulari)
 $('distancies').addEventListener('input', llegeixFormulari)
 form.addEventListener('reset', (e) => {
   e.preventDefault()
-  f = { q: '', trams: new Set(), mesos: new Set(), zona: '', nomesData: false, nomes3D: false, area: [] }
+  f = { q: '', trams: new Set(), mesos: new Set(), zona: '', nomesData: false, nomes3D: false, meves: false, area: [] }
   pinta()
   cerca.focus()
 })
 
-const cursaDe = (e: Event) => perId.get((e.target as HTMLElement).closest?.('.cursa')?.id ?? '') ?? null
+const cursaDe = (e: Event) => perId.get((e.target as HTMLElement).closest?.('.fila')?.querySelector('.cursa')?.id ?? '') ?? null
 contenidor.addEventListener('pointerover', (e) => mapa.ressalta(cursaDe(e)))
 contenidor.addEventListener('pointerleave', () => mapa.ressalta(null))
 async function veu3D(c: Cursa, boto: HTMLButtonElement) {
@@ -190,6 +196,9 @@ async function veu3D(c: Cursa, boto: HTMLButtonElement) {
   boto.disabled = false
 }
 contenidor.addEventListener('click', (e) => {
+  const cor = (e.target as HTMLElement).closest<HTMLElement>('.cor')
+  if (cor) return void alterna(cor.dataset.cursa!)
+  if ((e.target as HTMLElement).closest('.agenda')) return afegeixAlCalendari(cursaDe(e)!)
   const boto = (e.target as HTMLElement).closest<HTMLButtonElement>('.obre3d')
   if (boto) {
     const c = cursaDe(e)
@@ -220,6 +229,11 @@ contenidor.addEventListener(
   },
   true,
 )
+
+enCanviar(() => {
+  if (f.meves) pinta()
+  else contenidor.querySelectorAll<HTMLElement>('.cor').forEach(pintaCor)
+})
 
 // Marca el mes que s'està llegint i, al mòbil, ofereix tornar al mapa.
 const calendari = $('calendari')

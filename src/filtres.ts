@@ -1,3 +1,4 @@
+import { preferits } from './preferits'
 import { curses, normalitza, teTrack, tram, TRAMS, type Cursa } from './dades'
 
 export interface Filtres {
@@ -8,6 +9,8 @@ export interface Filtres {
   zona: string
   nomesData: boolean
   nomes3D: boolean
+  /** Només les desades. No va a la URL: a qui rebés l'enllaç no li sortirien. */
+  meves: boolean
   /** Contorn dibuixat al mapa, en [lon, lat]; buit si no n'hi ha. */
   area: Punt[]
 }
@@ -36,6 +39,7 @@ export function llegeixURL(): Filtres {
     zona: zonesValides.has(zona) ? zona : '',
     nomesData: p.get('data') === '1',
     nomes3D: p.get('3d') === '1',
+    meves: false,
     area: area.length > 2 && area.every((x) => x.length === 2 && x.every(Number.isFinite)) ? area : [],
   }
 }
@@ -74,6 +78,7 @@ export function filtra(f: Filtres, senseMes = false): Cursa[] {
       (senseMes || !f.mesos.size || f.mesos.has(c.mes)) &&
       (!f.nomesData || c.data) &&
       (!f.nomes3D || teTrack(c)) &&
+      (!f.meves || preferits().has(c.id)) &&
       (!zona || (tipus === 'z' ? c.zona : c.comarca) === zona) &&
       (!f.area.length || dins([c.lon, c.lat], f.area)) &&
       (!f.trams.size || c.distancies.some((d) => f.trams.has(tram(d.km)))) &&

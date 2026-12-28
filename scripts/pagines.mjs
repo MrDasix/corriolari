@@ -311,6 +311,7 @@ await escriu('/privacitat/', {
 if(no){b.textContent='Activa les estadístiques';document.cookie.split('; ').forEach(function(g){var n=g.split('=')[0];if(n.indexOf('_ga')===0)['','; domain=.'+location.hostname].forEach(function(d){document.cookie=n+'=; path=/; max-age=0'+d})})}
 b.onclick=function(){try{no?localStorage.removeItem('estadistiques'):localStorage.setItem('estadistiques','no')}catch(e){}location.reload()}})()
 </script>
+<h2>Les teves curses</h2><p>Les curses que marques amb el cor es desen només en aquest navegador. No ens arriben.</p>
 <h2>Registre del servidor</h2><p>Com a qualsevol web, el servidor anota l'adreça IP, l'hora i la pàgina demanada per detectar errors i abusos. Aquests registres s'esborren al cap d'uns quinze dies.</p>
 <h2>Mapes</h2><p>En apropar el mapa, el teu navegador demana la foto aèria a l'Institut Cartogràfic i Geològic de Catalunya. Els recorreguts en 3D també demanen el relleu a Terrain Tiles, allotjat a Amazon Web Services. Aquests serveis veuen la teva adreça IP.</p>
 <h2>Contacte</h2><p>Per a qualsevol dubte o per exercir els teus drets, <a href="https://github.com/MrDasix/corriolari/issues">escriu-nos a GitHub</a>. No hi posis dades personals, perquè és públic. També pots reclamar a l'<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p></div>`,
