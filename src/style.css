@@ -156,6 +156,10 @@ summary::-webkit-details-marker { display: none; }
 .sense-data > summary:hover { color: var(--tinta); }
 .calendari footer { display: grid; gap: 10px; margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--ratlla); color: var(--gris); font-size: 13px; }
 .calendari footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; font-weight: 600; color: var(--tinta); }
+.index summary { font-size: 15px; font-weight: 600; color: var(--tinta); }
+.index summary::before { content: '+'; display: inline-block; width: 1em; }
+.index[open] summary::before { content: '−'; }
+.index ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; }
 .al-mapa { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); height: 46px; padding: 0 24px; border: 2px solid #fff; border-radius: 99px; background: var(--tinta); color: #fff; font-weight: 650; }
 
 /* Recorregut en 3D */

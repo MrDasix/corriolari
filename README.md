@@ -21,6 +21,7 @@ Les curses de muntanya de Catalunya del 2027, en un mapa i un calendari. Es pode
 - `edicio2026`: la data de l'edició anterior, com a referència.
 - `inscripcio`: la pàgina d'inscripció de l'edició de 2027, no la d'edicions anteriors.
 - `font`: d'on surt la data.
+- `fitxa`: `true` perquè una cursa coneguda tingui pàgina pròpia encara que no hi hagi data. Les que tenen data ja en tenen.
 
 ### Afegir un recorregut en 3D
 
@@ -44,7 +45,7 @@ npm run dev      # servidor local
 npm run build    # valida les dades i genera dist/
 ```
 
-És una web estàtica, sense servidor ni base de dades. `npm run map` torna a generar els límits de comarca i la foto aèria del mapa; només cal si se'n vol canviar l'aspecte.
+És una web estàtica, sense servidor ni base de dades. `npm run build` també escriu una pàgina per a cada mes, comarca i cursa, i el sitemap (`scripts/pagines.mjs`); amb `npm run dev` no hi són. `npm run map` torna a generar els límits de comarca i la foto aèria del mapa; només cal si se'n vol canviar l'aspecte.
 
 ## Dades
 

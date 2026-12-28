@@ -14,6 +14,7 @@ const nomes3D = form.elements.namedItem('tresd') as HTMLInputElement
 const contenidor = $('llista')
 const perId = new Map(curses.map((c) => [c.id, c]))
 
+const entrada = new URLSearchParams(location.search)
 let f = llegeixURL()
 let mostraPassades = false
 
@@ -176,20 +177,22 @@ form.addEventListener('reset', (e) => {
 const cursaDe = (e: Event) => perId.get((e.target as HTMLElement).closest?.('.cursa')?.id ?? '') ?? null
 contenidor.addEventListener('pointerover', (e) => mapa.ressalta(cursaDe(e)))
 contenidor.addEventListener('pointerleave', () => mapa.ressalta(null))
-contenidor.addEventListener('click', async (e) => {
+async function veu3D(c: Cursa, boto: HTMLButtonElement) {
+  boto.disabled = true
+  try {
+    const { obre3D } = await import('./recorregut')
+    obre3D(c)
+  } catch {
+    boto.after(' No s’ha pogut carregar el mapa 3D.')
+  }
+  boto.disabled = false
+}
+contenidor.addEventListener('click', (e) => {
   const boto = (e.target as HTMLElement).closest<HTMLButtonElement>('.obre3d')
   if (boto) {
     const c = cursaDe(e)
     if (!c) return
-    boto.disabled = true
-    try {
-      const { obre3D } = await import('./recorregut')
-      obre3D(c)
-    } catch {
-      boto.after(' No s’ha pogut carregar el mapa 3D.')
-    }
-    boto.disabled = false
-    return
+    return veu3D(c, boto)
   }
   const s = (e.target as HTMLElement).closest('.cursa > summary')
   const c = s && cursaDe(e)
@@ -214,3 +217,12 @@ addEventListener('scroll', segueix, { passive: true })
 $('alMapa').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }))
 
 pinta()
+
+// Les pàgines de cada cursa enllacen aquí amb ?cursa=<id> i, si se'n vol veure el recorregut, &veure=3d.
+const demanada = perId.get(entrada.get('cursa') ?? '')
+if (demanada)
+  document.fonts.ready.then(() => {
+    obre(demanada)
+    const boto = document.getElementById(demanada.id)?.querySelector<HTMLButtonElement>('.obre3d')
+    if (boto && entrada.get('veure') === '3d') veu3D(demanada, boto)
+  })

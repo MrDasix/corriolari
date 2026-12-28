@@ -29,6 +29,8 @@ export interface Cursa {
   /** Pàgina d'inscripció de l'edició de 2027. */
   inscripcio?: string
   font: string
+  /** Té pàgina pròpia encara que no tingui data (vegeu scripts/pagines.mjs). */
+  fitxa?: boolean
 }
 
 export const curses = json as Cursa[]

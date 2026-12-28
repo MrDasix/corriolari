@@ -38,6 +38,8 @@ export class Mapa {
   private proj = geoMercator()
   private punts: Punt[] = []
   private triat = ''
+  /** Cursa demanada abans que el mapa tingués mida. */
+  private pendent: Cursa | null = null
   private comarca = ''
   private area: LonLat[] = []
   private enquadrat = ''
@@ -150,6 +152,8 @@ export class Mapa {
     select(this.svg).call(this.z.transform, zoomIdentity)
     this.pintaArea()
     if (this.enquadrat) this.enquadra()
+    if (this.pendent) this.mostra(this.pendent)
+    this.pendent = null
   }
 
   /** Transició pròpia: d3-transition pesa massa per a una sola animació. */
@@ -425,6 +429,10 @@ export class Mapa {
   }
 
   mostra(c: Cursa) {
+    if (!this.w) {
+      this.pendent = c
+      return
+    }
     this.tria(`${c.lon},${c.lat}`, false)
     const p = this.punts.find((x) => x.clau === this.triat)
     if (!p) return
