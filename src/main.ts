@@ -59,18 +59,50 @@ const mapa = new Mapa($('mapa'), marge, {
   },
 })
 
+let triada = ''
+
+/** Deixa marcada a la llista una sola cursa: l'última que s'ha triat, al mapa o a la llista. */
+function marca(id: string) {
+  triada = id
+  contenidor.querySelector('.triada')?.classList.remove('triada')
+  if (id) document.getElementById(id)?.classList.add('triada')
+}
+
 function obre(c: Cursa) {
   if (passada(c) && !mostraPassades) {
     mostraPassades = true
     pinta()
   }
-  const d = $<HTMLDetailsElement>(c.id)
+  const d = document.getElementById(c.id) as HTMLDetailsElement | null
   if (!d) return
+  // Es tanca l'anterior, perquè no s'acumulin fitxes obertes.
+  if (triada && triada !== c.id) document.getElementById(triada)?.removeAttribute('open')
   const grup = d.closest<HTMLDetailsElement>('.sense-data')
   if (grup) grup.open = true
   d.open = true
-  d.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  marca(c.id)
+  mapa.mostra(c)
   d.querySelector('summary')!.focus({ preventScroll: true })
+  ensenya(d)
+}
+
+/** Porta la cursa sencera a la vista, sempre per sota de la barra dels mesos. Si ja s'hi veu, no mou res. */
+function ensenya(d: HTMLElement) {
+  const caixa = ample.matches ? calendari : document.scrollingElement!
+  // Al mòbil la barra s'enganxa a dalt a mesura que es baixa: compta on quedarà, no on és ara.
+  const barra = $('mesos').parentElement!
+  const dalt = ample.matches ? calendari.getBoundingClientRect().top : barra.offsetHeight + parseFloat(getComputedStyle(barra).top)
+  const baix = innerHeight - (ample.matches ? 0 : 72)
+  const r = d.getBoundingClientRect()
+  const aire = 14
+  if (r.top >= dalt + aire && r.bottom <= baix - aire) return
+  const desti = caixa.scrollTop + r.top - dalt - Math.max(aire, (baix - dalt - r.height) / 2)
+  const suau = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Si és lluny, s'hi salta i només s'anima el tros final.
+  const lluny = innerHeight * 0.8
+  const salt = desti - caixa.scrollTop
+  if (Math.abs(salt) > lluny) caixa.scrollTop = desti - Math.sign(salt) * lluny
+  caixa.scrollTo({ top: desti, behavior: suau ? 'smooth' : 'instant' })
 }
 
 // --- Estat → pantalla ---
@@ -113,6 +145,7 @@ function pinta() {
     r.append(' ', b)
   }
   contenidor.replaceChildren(llista(visibles, f.trams, !!f.q || visibles.length <= 25))
+  if (triada) marca(visibles.some((c) => c.id === triada) ? triada : '')
   calendari.scrollTop = filtre === location.search ? calendari.scrollTop : 0
   segueix()
   mapa.pinta(visibles, f.trams, f.zona.startsWith('c:') ? f.zona.slice(2) : '', f.area)
@@ -160,7 +193,11 @@ contenidor.addEventListener('click', async (e) => {
   }
   const s = (e.target as HTMLElement).closest('.cursa > summary')
   const c = s && cursaDe(e)
-  if (c && !(s.parentElement as HTMLDetailsElement).open) mapa.mostra(c)
+  if (!c) return
+  if (!(s.parentElement as HTMLDetailsElement).open) {
+    marca(c.id)
+    mapa.mostra(c)
+  } else if (c.id === triada) marca('')
 })
 
 // Marca el mes que s'està llegint i, al mòbil, ofereix tornar al mapa.
