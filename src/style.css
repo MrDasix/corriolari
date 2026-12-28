@@ -191,8 +191,8 @@ summary::-webkit-details-marker { display: none; }
 .compte .accions { margin-top: 20px; }
 .compte strong { overflow-wrap: anywhere; }
 .compte .nota { font-size: 14px; }
-.avis:empty { display: none; }
-.avis { margin-top: 14px; font-size: 15px; font-weight: 550; color: #b3261a; }
+.compte .avis:empty { display: none; }
+.compte .avis { margin-top: 14px; font-size: 15px; font-weight: 550; color: #b3261a; }
 
 /* Recorregut en 3D */
 .tresd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--nit); color: var(--tinta); overflow: hidden; }
