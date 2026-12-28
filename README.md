@@ -1,10 +1,10 @@
-# Corriolari
+# Curses Trail
 
 Les curses de muntanya de Catalunya del 2027, en un mapa i un calendari. Es poden filtrar per distància, mes, zona i comarca, o dibuixant una zona al mapa amb el dit o el ratolí. Cada cursa enllaça al web i, si ja és oberta, a la inscripció. Les que tenen el track publicat es poden veure en 3D sobre el relleu.
 
-**Web:** https://mrdasix.github.io/corriolari/
+**Web:** https://cursestrail.cat/
 
-![Corriolari: el mapa a l'esquerra i el calendari a la dreta](docs/captura.png)
+![Curses Trail: el mapa a l'esquerra i el calendari a la dreta](docs/captura.png)
 
 ![El recorregut de La Pota Roja sobre el relleu, amb el perfil a sota](docs/3d.jpg)
 
