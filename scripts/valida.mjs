@@ -28,6 +28,7 @@ for (const c of curses) {
   if (!Array.isArray(c.distancies)) mal('falten les distàncies')
   else for (const d of c.distancies) {
       if (!(d.km > 0)) mal('distància incorrecta')
+      if (d.trackWeb && !/^https?:\/\//.test(d.trackWeb)) mal('trackWeb ha de començar per http')
       if (d.track && !existsSync(new URL(`../public/tracks/${d.track}.json`, import.meta.url))) mal(`falta public/tracks/${d.track}.json`)
     }
 }
