@@ -9,6 +9,9 @@ const errors = []
 const ids = new Set()
 const esData = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s)
 
+// Llistats d'altres webs: no serveixen per informar-se d'una cursa ni per inscriure-s'hi.
+const LLISTATS = /reko-app\.com|trailruntemple\.com|rockrunners\.es|ultrescatalunya\.com|curses\.cat\/calendari/
+
 for (const c of curses) {
   const mal = (t) => errors.push(`${c.id ?? c.nom}: ${t}`)
   for (const k of ['id', 'nom', 'lloc', 'municipi', 'comarca', 'zona', 'font']) if (typeof c[k] !== 'string' || !c[k]) mal(`falta «${k}»`)
@@ -25,9 +28,11 @@ for (const c of curses) {
   if (c.dataFi && (!esData(c.dataFi) || !(c.dataFi > c.data))) mal('dataFi ha de ser posterior a data')
   if (c.web && !/^https?:\/\//.test(c.web)) mal('el web ha de començar per http')
   if (c.inscripcio && !/^https?:\/\//.test(c.inscripcio)) mal('la inscripció ha de començar per http')
+  for (const k of ['web', 'inscripcio']) if (LLISTATS.test(c[k] ?? '')) mal(`«${k}» porta a un llistat, no a la cursa: ${c[k]}`)
   if (!Array.isArray(c.distancies)) mal('falten les distàncies')
   else for (const d of c.distancies) {
       if (!(d.km > 0)) mal('distància incorrecta')
+      if (d.wikiloc && !/^https:\/\/([a-z]+\.)?wikiloc\.com\//.test(d.wikiloc)) mal('wikiloc ha de ser un enllaç de wikiloc.com')
       if (d.trackWeb && !/^https?:\/\//.test(d.trackWeb)) mal('trackWeb ha de començar per http')
       if (d.track && !existsSync(new URL(`../public/tracks/${d.track}.json`, import.meta.url))) mal(`falta public/tracks/${d.track}.json`)
     }

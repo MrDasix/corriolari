@@ -49,7 +49,7 @@ npm run build    # valida les dades i genera dist/
 
 ## Dades
 
-Recollides el 28 de desembre de 2026 d'[Ultres Catalunya](https://ultrescatalunya.com/calendari-trail-catalunya-2027), que n'és la font principal, i també de la FEEC, la Federació Catalana d'Atletisme, el Circuit de les Terres de l'Ebre, el Cadí Circuit Fer, la Lliga de la Noguera, Curses.cat, TrailRunTemple, Reko, Rock Runners i els webs de les curses. No s'hi han inclòs les curses pràcticament planes ni les infantils.
+Recollides el 29 de desembre de 2026 d'[Ultres Catalunya](https://ultrescatalunya.com/calendari-trail-catalunya-2027), que n'és la font principal, i també de la FEEC, la Federació Catalana d'Atletisme, el Circuit de les Terres de l'Ebre, el Cadí Circuit Fer, la Lliga de la Noguera, Curses.cat, TrailRunTemple, 9hSports i els webs de les curses. No s'hi han inclòs les curses pràcticament planes ni les infantils.
 
 Les coordenades són les del municipi, no les de la línia de sortida.
 
