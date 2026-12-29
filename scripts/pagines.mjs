@@ -197,10 +197,11 @@ for (const c of curses.filter(teFitxa)) {
   const quan = c.data ? `${maj(data(c, true))} de 2027` : 'Data del 2027 per publicar'
   const cap = `<h1>${h(c.nom)}</h1><p>${quan}<br>${h(c.lloc)}, ${ambPagina.includes(c.comarca) ? `<a href="${urlComarca(c.comarca)}">${h(c.comarca)}</a>` : h(c.comarca)}</p>`
   const ambDesnivell = c.distancies.some((d) => d.desnivell)
+  const ambRuta = c.distancies.some((d) => d.wikiloc)
   const taula = c.distancies.length
-    ? `<h2>Distàncies</h2><table><thead><tr><th>Distància</th>${ambDesnivell ? '<th>Desnivell positiu</th>' : ''}</tr></thead><tbody>${c.distancies
-        .map((d) => `<tr><td><b class="m ${COLORS.find(([m]) => d.km <= m)[1]}"></b>${num(d.km)} km</td>${ambDesnivell ? `<td>${d.desnivell ? `${num(d.desnivell)} m` : 'Per publicar'}</td>` : ''}</tr>`)
-        .join('')}</tbody></table>`
+    ? `<h2>Distàncies</h2><table><thead><tr><th>Distància</th>${ambDesnivell ? '<th>Desnivell positiu</th>' : ''}${ambRuta ? '<th>Recorregut</th>' : ''}</tr></thead><tbody>${c.distancies
+        .map((d) => `<tr><td><b class="m ${COLORS.find(([m]) => d.km <= m)[1]}"></b>${num(d.km)} km</td>${ambDesnivell ? `<td>${d.desnivell ? `${num(d.desnivell)} m` : 'Per publicar'}</td>` : ''}${ambRuta ? `<td>${d.wikiloc ? `<a href="${h(d.wikiloc)}">Wikiloc</a>` : ''}</td>` : ''}</tr>`)
+        .join('')}</tbody></table>${ambRuta ? '<p class="nota">El recorregut de Wikiloc és el que enllaça el web de la cursa. Pot ser el d’una edició anterior.</p>' : ''}`
     : '<h2>Distàncies</h2><p>Encara no estan publicades.</p>'
   const botons = [
     c.inscripcio && `<a class="boto ple" href="${h(c.inscripcio)}">Inscripció</a>`,
@@ -211,7 +212,7 @@ for (const c of curses.filter(teFitxa)) {
   const notes = [
     !c.data && c.edicio2026 && `L'edició de 2026 estava prevista per al ${curta(c.edicio2026)}. Quan es publiqui la data del 2027, sortirà aquí.`,
     c.data && `Font de la data: ${c.font === 'Web oficial' ? 'web de la cursa' : h(c.font)}.`,
-    c.data && !c.inscripcio && 'No hem trobat cap pàgina d’inscripció per al 2027.',
+    c.data && !c.inscripcio && 'Encara no hem trobat la inscripció del 2027 oberta.',
   ].filter(Boolean)
   const t = c.data && dia(c.data).getTime()
   const aProp = t ? ordena(curses.filter((o) => o !== c && o.data && Math.abs(dia(o.data) - t) <= 3 * 864e5)).slice(0, 8) : []

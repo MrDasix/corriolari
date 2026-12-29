@@ -7,6 +7,8 @@ export interface Distancia {
   track?: string
   /** D'on surt el track. */
   trackWeb?: string
+  /** Ruta de Wikiloc que enllaça el web de la cursa, si no en tenim el track. */
+  wikiloc?: string
 }
 
 export interface Cursa {

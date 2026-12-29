@@ -24,13 +24,9 @@ function enllac(url: string, text: string, classe: string) {
 
 /** Diu on porta l'enllaç quan no és el web propi de la cursa. */
 function nomWeb(url: string) {
-  const { hostname, pathname } = new URL(url)
+  const { hostname } = new URL(url)
   if (/instagram/.test(hostname)) return 'Instagram de la cursa'
   if (/facebook/.test(hostname)) return 'Facebook de la cursa'
-  if (/trailruntemple/.test(hostname)) return 'Fitxa a TrailRunTemple'
-  if (/reko-app/.test(hostname)) return 'Llista de Reko'
-  if (/rockrunners/.test(hostname)) return 'Llista de Rock Runners'
-  if (/curses\.cat$/.test(hostname) && pathname.startsWith('/calendari')) return 'Calendari de Curses.cat'
   const any = /(curses|inscripcions)\.cat$|avaibook|sportmaniacs|rockthesport/.test(hostname) && url.match(/20(1\d|2[0-6])/)
   return any ? `Pàgina de l'edició ${any[0]}` : 'Web i informació'
 }
@@ -88,12 +84,19 @@ export function omple(fila: HTMLElement, c: Cursa) {
     accions.append(a)
   }
   mes.append(accions)
+  const rutes = c.distancies.filter((d) => d.wikiloc)
+  if (rutes.length) {
+    const p = el('p', 'nota', 'Recorregut a Wikiloc: ')
+    rutes.forEach((d, i) => p.append(i ? ', ' : '', enllac(d.wikiloc!, `${num(d.km)} km`, '')))
+    p.append('. Pot ser el d’una edició anterior.')
+    mes.append(p)
+  }
   if (c.data || c.fitxa) {
     const a = el('a', '', 'Pàgina de la cursa')
     a.href = `/cursa/${c.id}/`
     mes.append(el('p', 'nota', a))
   }
-  if (!c.inscripcio && !passada(c)) mes.append(el('p', 'nota', c.data ? 'No hem trobat cap pàgina d’inscripció per al 2027. Mira-ho amb l’organització.' : 'La inscripció del 2027 encara no està publicada.'))
+  if (!c.inscripcio && !passada(c)) mes.append(el('p', 'nota', c.data ? 'Encara no hem trobat la inscripció del 2027 oberta. Mira-ho al web de la cursa.' : 'La inscripció del 2027 encara no està publicada.'))
   fila.append(mes)
 }
 
