@@ -91,7 +91,7 @@ footer{border-top:1px solid #e3e8e6;padding:24px 0 48px;color:#5a6963;font-size:
 @media(max-width:640px){.dins{padding-left:16px;padding-right:16px}.foto .dins{min-height:380px}.cap img{left:calc(76% - var(--x)*15px);top:calc(30% - var(--y)*15px)}.cap i{left:76%;top:30%}.foto h1,.foto p{max-width:none}.foto::after{background:linear-gradient(0deg,#0d2230 38%,#0d223000 80%)}.l li{grid-template-columns:88px 1fr;gap:12px}}
 `.replace(/\n/g, '')
 
-const PEU = `<footer><div class="dins"><p>Confirma sempre la data al web de la cursa abans d'inscriure't. <a href="https://github.com/MrDasix/corriolari/issues/new/choose">Avisa'ns si hi ha cap error</a>.</p><p>Foto aèria: ICGC, CC BY 4.0. <a href="/">Mapa i calendari de totes les curses</a></p><p><a href="/privacitat/">Privacitat</a></p></div></footer>`
+const PEU = `<footer><div class="dins"><p>Confirma sempre la data al web de la cursa abans d'inscriure't. <a href="https://github.com/MrDasix/cursestrail.cat/issues/new/choose">Avisa'ns si hi ha cap error</a>.</p><p>Foto aèria: ICGC, CC BY 4.0. <a href="/">Mapa i calendari de totes les curses</a></p><p><a href="/privacitat/">Privacitat</a></p></div></footer>`
 
 /** Posició d'un punt dins la foto aèria (Mercator), en percentatge. */
 function posicio({ lon, lat }) {
@@ -318,7 +318,7 @@ b.onclick=function(){try{no?localStorage.removeItem('estadistiques'):localStorag
 <h2>Si crees un compte</h2><p>Desem el teu correu, les curses que marques i quan vas entrar l'última vegada. Ho fem servir perquè puguis entrar i trobar les teves curses a tots els dispositius. Les dades són a Supabase, en servidors d'Irlanda. El correu per entrar l'envia Resend, que rep la teva adreça i la pot tractar als Estats Units. No les donem a ningú més. Si actives els avisos, també fem servir el correu per dir-te que s'ha obert la inscripció d'una cursa que tens desada, i apuntem de quines ja t'hem avisat. Els pots desactivar al compte o amb l'enllaç que porta cada avís. Es guarden fins que esborres el compte: ho pots fer tu mateix des de «El meu compte», al peu de la portada, i s'esborra tot a l'instant.</p>
 <h2>Registre del servidor</h2><p>Com a qualsevol web, el servidor anota l'adreça IP, l'hora i la pàgina demanada per detectar errors i abusos. Aquests registres s'esborren al cap d'uns quinze dies.</p>
 <h2>Mapes</h2><p>En apropar el mapa, el teu navegador demana la foto aèria a l'Institut Cartogràfic i Geològic de Catalunya. Els recorreguts en 3D també demanen el relleu a Terrain Tiles, allotjat a Amazon Web Services. Aquests serveis veuen la teva adreça IP.</p>
-<h2>Contacte</h2><p>Per a qualsevol dubte o per exercir els teus drets, <a href="https://github.com/MrDasix/corriolari/issues">escriu-nos a GitHub</a>. No hi posis dades personals, perquè és públic. També pots reclamar a l'<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p></div>`,
+<h2>Contacte</h2><p>Per a qualsevol dubte o per exercir els teus drets, <a href="https://github.com/MrDasix/cursestrail.cat/issues">escriu-nos a GitHub</a>. No hi posis dades personals, perquè és públic. També pots reclamar a l'<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p></div>`,
 })
 
 // --- Inscripcions obertes ---

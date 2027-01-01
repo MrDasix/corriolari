@@ -10,7 +10,7 @@ Les curses de muntanya de Catalunya del 2027, en un mapa i un calendari. Es pode
 
 ## Falta una cursa o hi ha un error?
 
-[Obre una incidència](https://github.com/MrDasix/corriolari/issues/new/choose) amb l'enllaç on es pugui comprovar, o edita directament [`src/data/curses.json`](src/data/curses.json) i envia una pull request. Cada cursa és una línia:
+[Obre una incidència](https://github.com/MrDasix/cursestrail.cat/issues/new/choose) amb l'enllaç on es pugui comprovar, o edita directament [`src/data/curses.json`](src/data/curses.json) i envia una pull request. Cada cursa és una línia:
 
 ```json
 {"id": "cursafosca", "nom": "Cursafosca", "lloc": "Torrelles de Foix", "municipi": "Torrelles de Foix", "comarca": "Alt Penedès", "zona": "Penedès", "lon": 1.57, "lat": 41.38, "mes": 11, "data": "2027-11-20", "distancies": [{"km": 14, "desnivell": 512}, {"km": 21, "desnivell": 1050}], "web": "https://www.cursafosca.cat/", "font": "Web oficial"}
@@ -59,7 +59,7 @@ El codi és [MIT](LICENSE). La llicència no cobreix les dades de tercers:
 
 - Calendaris: de les fonts citades.
 - Comarques: [Institut Cartogràfic i Geològic de Catalunya](https://www.icgc.cat/), CC BY 4.0. Municipis: Generalitat de Catalunya, Dades Obertes.
-- Recorreguts de `public/tracks/`: dels organitzadors de cada cursa; `trackWeb` diu d'on surt cadascun. Si n'organitzes una i no hi vols el teu, [avisa](https://github.com/MrDasix/corriolari/issues/new/choose).
+- Recorreguts de `public/tracks/`: dels organitzadors de cada cursa; `trackWeb` diu d'on surt cadascun. Si n'organitzes una i no hi vols el teu, [avisa](https://github.com/MrDasix/cursestrail.cat/issues/new/choose).
 - Foto aèria i mapa topogràfic: ICGC, CC BY 4.0.
 - Relleu: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Tipografia: [Hanken Grotesk](scripts/fonts/OFL.txt), OFL 1.1.

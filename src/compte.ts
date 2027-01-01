@@ -132,14 +132,20 @@ async function verifica(p: Parameters<typeof bd.auth.verifyOtp>[0]) {
   await obreCompte()
 }
 
+const AVANTATGES = `<p>Amb un compte pots:</p><ul>
+<li>Tenir les curses desades al mòbil i a l’ordinador.</li>
+<li>Rebre un correu quan s’obri la inscripció d’una cursa que has desat.</li>
+<li>No perdre-les si canvies de telèfon o esborres les dades del navegador.</li>
+</ul>`
+
 function demanaCorreu() {
   const avisos = localStorage.getItem(INTENCIO)
   posa(
     avisos ? 'T’avisem per correu' : 'Entra o crea un compte',
-    `${avisos ? '<p>Quan trobem oberta la inscripció d’una cursa que tens desada, t’escrivim. Entra per activar-ho.</p>' : ''}<p>T’enviem un enllaç al correu. Ni contrasenya ni formularis.</p>
+    `${avisos ? '<p>Quan trobem oberta la inscripció d’una cursa que tens desada, t’escrivim. Entra per activar-ho.</p>' : AVANTATGES}<p>T’enviem un enllaç per entrar. No cal contrasenya i és gratis.</p>
 <form><label>Correu electrònic<input type="email" name="correu" autocomplete="email" required /></label>
 <button class="boto ple">Envia’m l’enllaç</button></form>
-<p class="nota">Només el fem servir per entrar${avisos ? ' i per als avisos' : ''}. <a href="/privacitat/">Privacitat</a></p>`,
+<p class="nota">Només el fem servir per entrar i per als avisos que activis. <a href="/privacitat/">Privacitat</a></p>`,
   )
   const camp = d.querySelector('input')!
   camp.focus()
