@@ -2,9 +2,13 @@ import { createClient, type AuthError } from '@supabase/supabase-js'
 import { enCanviar, posaPreferits, preferits } from './preferits'
 
 // La clau és pública: el que protegeix les dades són les regles de supabase/migrations.
-const bd = createClient('https://bnukslavwrwpbnxmxwsq.supabase.co', 'sb_publishable_gPLT-JjKUJkWbFao8ogGGQ_24uAWEVr', {
+const API = 'https://bnukslavwrwpbnxmxwsq.supabase.co'
+const bd = createClient(API, 'sb_publishable_gPLT-JjKUJkWbFao8ogGGQ_24uAWEVr', {
   auth: { detectSessionInUrl: false, storageKey: 'compte' },
 })
+
+// Fora de la crida: dins d'aquest avís, Supabase encara no ha acabat de desar la sessió.
+bd.auth.onAuthStateChange(() => void setTimeout(() => document.dispatchEvent(new Event('compte'))))
 
 /** El que hi ha desat al compte, segons l'última resposta. `null` si no s'ha entrat. */
 let remot: Set<string> | null = null
@@ -55,6 +59,25 @@ export async function arrenca() {
   if (data.session) await sincronitza(false).catch(() => {})
 }
 
+// --- Avisos per correu ---
+/** Aquest navegador ha demanat un enllaç per entrar. */
+const ESPERA = 'esperaEnllac'
+/** Ha demanat avisos abans d'entrar: s'activen quan entri en aquest navegador. */
+const INTENCIO = 'vullAvisos'
+
+async function teAvisos() {
+  const { data, error } = await bd.from('avisos').select('usuari').maybeSingle()
+  if (error) throw error
+  return !!data
+}
+async function posaAvisos(si: boolean) {
+  const { data } = await bd.auth.getSession()
+  const usuari = data.session?.user.id
+  const { error } = si ? await bd.from('avisos').insert({ usuari }) : await bd.from('avisos').delete().eq('usuari', usuari)
+  // 23505: ja els tenia activats.
+  if (error && error.code !== '23505') throw error
+}
+
 // --- Finestra ---
 const d = document.createElement('dialog')
 d.className = 'compte'
@@ -102,16 +125,21 @@ async function verifica(p: Parameters<typeof bd.auth.verifyOtp>[0]) {
   const { error } = await bd.auth.verifyOtp(p)
   if (error) throw error
   await sincronitza(true)
+  if (localStorage.getItem(INTENCIO)) {
+    await posaAvisos(true)
+    localStorage.removeItem(INTENCIO)
+  }
   await obreCompte()
 }
 
 function demanaCorreu() {
+  const avisos = localStorage.getItem(INTENCIO)
   posa(
-    'Entra',
-    `<p>T’enviem un enllaç al correu. No cal contrasenya, i si no tens compte es crea sol.</p>
+    avisos ? 'T’avisem per correu' : 'Entra o crea un compte',
+    `${avisos ? '<p>Quan trobem oberta la inscripció d’una cursa que tens desada, t’escrivim. Entra per activar-ho.</p>' : ''}<p>T’enviem un enllaç al correu. Ni contrasenya ni formularis.</p>
 <form><label>Correu electrònic<input type="email" name="correu" autocomplete="email" required /></label>
 <button class="boto ple">Envia’m l’enllaç</button></form>
-<p class="nota">Només el fem servir per a aquest compte. <a href="/privacitat/">Privacitat</a></p>`,
+<p class="nota">Només el fem servir per entrar${avisos ? ' i per als avisos' : ''}. <a href="/privacitat/">Privacitat</a></p>`,
   )
   const camp = d.querySelector('input')!
   camp.focus()
@@ -119,6 +147,7 @@ function demanaCorreu() {
     const email = camp.value.trim()
     const { error } = await bd.auth.signInWithOtp({ email })
     if (error) throw error
+    localStorage.setItem(ESPERA, '1')
     demanaCodi(email)
   })
 }
@@ -138,7 +167,10 @@ function demanaCodi(email: string) {
   envia(() => verifica({ email, token: camp.value.replace(/\s/g, ''), type: 'email' }))
 }
 
-/** Ve de l'enllaç del correu. Es demana un clic perquè els antivirus que visiten els enllaços no el gastin. */
+/**
+ * Ve de l'enllaç del correu. Si l'ha demanat aquest navegador, entra sense preguntar. Si no, demana un clic,
+ * perquè els antivirus que visiten els enllaços no el gastin i ningú no entri sense voler al compte d'un altre.
+ */
 export function confirma(token_hash: string) {
   posa('Entra a Curses Trail', '<p>Un últim pas per obrir el teu compte en aquest navegador.</p><form><button class="boto ple">Entra</button></form>')
   envia(async () => {
@@ -147,19 +179,66 @@ export function confirma(token_hash: string) {
     } catch (e) {
       demanaCorreu()
       throw e
+    } finally {
+      localStorage.removeItem(ESPERA)
     }
+  })
+  if (localStorage.getItem(ESPERA)) d.querySelector('form')!.requestSubmit()
+}
+
+/** Activa els avisos, i abans fa entrar si cal. */
+export async function obreAvisos() {
+  const { data } = await bd.auth.getSession()
+  if (!data.session) {
+    localStorage.setItem(INTENCIO, '1')
+    return demanaCorreu()
+  }
+  await cua
+  await posaAvisos(true)
+  await obreCompte()
+}
+
+/** Ve de l'enllaç d'un avís. Funciona sense entrar: el codi ja diu de qui és. */
+export function confirmaBaixa(codi: string) {
+  posa('Avisos per correu', '<p>Vols deixar de rebre avisos quan s’obrin inscripcions? El compte i les curses desades es queden igual.</p><form><button class="boto ple">No m’avisis més</button></form>')
+  envia(async () => {
+    const r = await fetch(`${API}/functions/v1/avisos?baixa=${encodeURIComponent(codi)}`, { method: 'POST' })
+    if (!r.ok) throw new Error(String(r.status))
+    posa('Fet', '<p>No t’enviarem més avisos. Si canvies d’idea, els pots tornar a activar des d’«El meu compte».</p>')
   })
 }
 
 export async function obreCompte() {
   const { data } = await bd.auth.getSession()
-  if (!data.session) return demanaCorreu()
+  if (!data.session) {
+    localStorage.removeItem(INTENCIO)
+    return demanaCorreu()
+  }
   posa(
     'El teu compte',
     `<p>Has entrat com a <strong></strong>. Les curses que desis es veuran a tots els dispositius on entris.</p>
+<label class="tria"><input type="checkbox" disabled /><span>Avisa’m per correu quan s’obri la inscripció d’una cursa desada</span></label>
 <div class="accions"><button type="button" class="boto ple surt">Surt</button><button type="button" class="boto esborra">Esborra el compte</button></div>`,
   )
   d.querySelector('strong')!.textContent = data.session.user.email ?? ''
+  const tria = d.querySelector<HTMLInputElement>('.tria input')!
+  tria.addEventListener('change', async () => {
+    const vol = tria.checked
+    tria.disabled = true
+    avisa('')
+    await posaAvisos(vol).catch((e) => {
+      tria.checked = !vol
+      avisa(motiu(e))
+    })
+    tria.disabled = false
+  })
+  teAvisos().then(
+    (si) => {
+      tria.checked = si
+      tria.disabled = false
+    },
+    () => avisa('No s’ha pogut mirar si tens els avisos activats. Tanca i torna-ho a provar.'),
+  )
   const surt = async () => {
     const { error } = await bd.auth.signOut({ scope: 'local' })
     if (error) throw error

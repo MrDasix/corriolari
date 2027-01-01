@@ -302,7 +302,9 @@ export class Mapa {
 
   private textBoto() {
     const b = this.arrel.querySelector('.dibuixa')!
-    b.textContent = this.dibuixant ? 'Encercla la zona que vulguis' : this.area.length ? 'Esborra la zona' : 'Dibuixa una zona'
+    // Al mòbil `.llarg` s'amaga, perquè hi càpiga el botó d'entrar.
+    b.innerHTML = this.dibuixant ? 'Encercla la zona que vulguis' : this.area.length ? 'Esborra<span class="llarg"> la zona</span>' : 'Dibuixa<span class="llarg"> una zona</span>'
+    b.setAttribute('aria-label', b.textContent!)
     b.setAttribute('aria-pressed', String(this.dibuixant))
   }
 

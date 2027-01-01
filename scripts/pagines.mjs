@@ -147,8 +147,8 @@ const molles = (...l) => ({
 // Google Tag Manager, amb GA4 a dins. Només estadístiques: la part de publicitat queda denegada.
 // No es carrega si l'usuari l'ha desactivat a /privacitat/.
 const GTM = 'GTM-KKX4STM8'
-// Abans de res es treu de l'adreça el codi per entrar al compte, perquè Google no el vegi.
-const MESURA = `<script>try{var e=location.hash.match(/^#entra=([\\w-]+)$/);if(e){sessionStorage.setItem('entra',e[1]);history.replaceState(null,'',location.pathname)}}catch(_){}
+// Abans de res es treu de l'adreça el codi dels enllaços dels correus, perquè Google no el vegi.
+const MESURA = `<script>try{var e=location.hash.match(/^#(entra|baixa)=([\\w-]+)$/);if(e){sessionStorage.setItem(e[1],e[2]);history.replaceState(null,'',location.pathname)}}catch(_){}
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 try{var noMesuris=localStorage.getItem('estadistiques')==='no'}catch(e){}
@@ -315,11 +315,23 @@ if(no){b.textContent='Activa les estadístiques';document.cookie.split('; ').for
 b.onclick=function(){try{no?localStorage.removeItem('estadistiques'):localStorage.setItem('estadistiques','no')}catch(e){}location.reload()}})()
 </script>
 <h2>Les teves curses</h2><p>Sense compte, les curses que marques amb el cor es desen només en aquest navegador i no ens arriben.</p>
-<h2>Si crees un compte</h2><p>Desem el teu correu, les curses que marques i quan vas entrar l'última vegada. Ho fem servir només perquè puguis entrar i trobar les teves curses a tots els dispositius. Les dades són a Supabase, en servidors d'Irlanda. El correu per entrar l'envia Resend, que rep la teva adreça i la pot tractar als Estats Units. No les donem a ningú més. Es guarden fins que esborres el compte: ho pots fer tu mateix des de «El meu compte», al peu de la portada, i s'esborra tot a l'instant.</p>
+<h2>Si crees un compte</h2><p>Desem el teu correu, les curses que marques i quan vas entrar l'última vegada. Ho fem servir perquè puguis entrar i trobar les teves curses a tots els dispositius. Les dades són a Supabase, en servidors d'Irlanda. El correu per entrar l'envia Resend, que rep la teva adreça i la pot tractar als Estats Units. No les donem a ningú més. Si actives els avisos, també fem servir el correu per dir-te que s'ha obert la inscripció d'una cursa que tens desada, i apuntem de quines ja t'hem avisat. Els pots desactivar al compte o amb l'enllaç que porta cada avís. Es guarden fins que esborres el compte: ho pots fer tu mateix des de «El meu compte», al peu de la portada, i s'esborra tot a l'instant.</p>
 <h2>Registre del servidor</h2><p>Com a qualsevol web, el servidor anota l'adreça IP, l'hora i la pàgina demanada per detectar errors i abusos. Aquests registres s'esborren al cap d'uns quinze dies.</p>
 <h2>Mapes</h2><p>En apropar el mapa, el teu navegador demana la foto aèria a l'Institut Cartogràfic i Geològic de Catalunya. Els recorreguts en 3D també demanen el relleu a Terrain Tiles, allotjat a Amazon Web Services. Aquests serveis veuen la teva adreça IP.</p>
 <h2>Contacte</h2><p>Per a qualsevol dubte o per exercir els teus drets, <a href="https://github.com/MrDasix/corriolari/issues">escriu-nos a GitHub</a>. No hi posis dades personals, perquè és públic. També pots reclamar a l'<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p></div>`,
 })
+
+// --- Inscripcions obertes ---
+// Ho llegeix la funció que envia els avisos (supabase/functions/avisos).
+const avui = new Date().toISOString().slice(0, 10)
+await writeFile(
+  new URL('inscripcions.json', DIST),
+  JSON.stringify(
+    curses
+      .filter((c) => c.inscripcio && !(c.data && (c.dataFi ?? c.data) < avui))
+      .map((c) => ({ id: c.id, nom: c.nom, quan: c.data ? maj(data(c, true)) : '', lloc: c.lloc, inscripcio: c.inscripcio })),
+  ),
+)
 
 // --- Portada, sitemap i robots ---
 const portada = new URL('index.html', DIST)

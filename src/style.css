@@ -75,6 +75,9 @@ a:hover { text-decoration-color: currentColor; }
 .paper { fill: transparent; display: none; }
 .dibuixant .paper { display: block; cursor: crosshair; }
 .mapa.dibuixant svg { touch-action: none; }
+/* A dalt a la dreta: a l'ordinador, al costat de «Les meves» (que li deixa lloc); al mòbil, sobre el mapa. */
+.entra { position: fixed; right: 24px; top: 18px; z-index: 4; width: 84px; height: 46px; padding: 0; border: 0; border-radius: 99px; background: var(--tinta); color: #fff; font-size: 14px; font-weight: 650; }
+.entra:hover { background: #22332d; }
 .dibuixa { position: absolute; right: calc(var(--full) + 24px); top: 24px; height: 42px; padding: 0 18px; border: 0; border-radius: 99px; background: #fff; font-weight: 650; }
 .dibuixa:hover { background: var(--suau); }
 .dibuixa[aria-pressed='true'] { background: var(--groc); }
@@ -96,7 +99,7 @@ a:hover { text-decoration-color: currentColor; }
 /* Full del calendari */
 .full { position: fixed; right: 0; top: 0; bottom: 0; z-index: 3; width: var(--full); display: flex; flex-direction: column; background: #fff; }
 .filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; padding: 18px 24px 8px; }
-.cerca { flex: 1 1 calc(100% - 140px); }
+.cerca { flex: 1 1 calc(100% - 232px); }
 .filtres input[type='search'] { width: 100%; height: 46px; border: 0; border-radius: 99px; background: var(--suau); padding: 0 20px; font-size: 16px; }
 .filtres input::placeholder { color: var(--gris); opacity: 1; }
 .filtres select { height: 36px; max-width: 168px; border: 0; border-radius: 99px; background: var(--suau); padding: 0 10px 0 13px; font-size: 14px; font-weight: 550; text-overflow: ellipsis; }
@@ -104,7 +107,7 @@ a:hover { text-decoration-color: currentColor; }
 .nomes:hover, .filtres select:hover { background: #dfe6e3; }
 .nomes:has(:checked) { background: var(--tinta); color: #fff; }
 .nomes:has(:focus-visible) { outline: 2px solid var(--tinta); outline-offset: 2px; }
-.meves { gap: 7px; height: 46px; }
+.meves { gap: 7px; height: 46px; margin-right: 92px; }
 .cor-dibuix { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .meves:has(:checked) .cor-dibuix, .cor[aria-pressed='true'] .cor-dibuix { fill: var(--vermell); stroke: var(--vermell); }
 .nomes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -184,6 +187,8 @@ summary::-webkit-details-marker { display: none; }
 .compte form { display: grid; gap: 14px; margin-top: 18px; }
 .compte label { font-size: 14px; font-weight: 600; cursor: auto; }
 .compte input { display: block; width: 100%; height: 48px; margin-top: 5px; padding: 0 16px; border: 1.5px solid #7c8b85; border-radius: 14px; font-size: 17px; font-weight: 400; }
+.compte .tria { display: flex; gap: 11px; align-items: flex-start; margin-top: 18px; padding: 13px 15px; border-radius: 14px; background: var(--suau); font-size: 16px; line-height: 1.35; cursor: pointer; }
+.compte .tria input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--tinta); }
 .compte [name='codi'] { font-size: 22px; font-weight: 650; letter-spacing: 0.16em; }
 .compte .boto { justify-content: center; min-height: 46px; font-size: 16px; }
 .compte .boto:not(.ple) { background: var(--suau); }
@@ -225,6 +230,7 @@ summary::-webkit-details-marker { display: none; }
 }
 @media (max-width: 1160px) {
   .cap p { display: none; }
+  .filtres input[type='search'] { padding: 0 8px 0 16px; }
 }
 /* Mòbil: el full puja per sobre del mapa amb l'scroll de la pàgina. */
 @media (max-width: 900px) {
@@ -236,7 +242,13 @@ summary::-webkit-details-marker { display: none; }
   .distancies { position: absolute; left: 0; right: 0; top: calc(max(58svh, 400px) - 76px); bottom: auto; max-width: none; flex-wrap: nowrap; justify-content: safe center; gap: 5px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
   .distancies label { height: 40px; padding: 0 7px; gap: 4px; font-size: 12.5px; letter-spacing: -0.01em; }
   .distancies .marca { width: 9px; height: 9px; }
-  .dibuixa { right: 14px; top: 12px; height: 40px; padding: 0 15px; font-size: 14px; }
+  .llarg { display: none; }
+  .entra { position: absolute; right: 14px; top: 12px; z-index: 2; width: 78px; height: 40px; background: #fff; color: var(--tinta); }
+  .entra:hover { background: var(--suau); }
+  .mapa.dibuixant ~ .entra { display: none; }
+  .meves { margin-right: 0; }
+  .dibuixa { right: 99px; top: 12px; height: 40px; padding: 0 15px; font-size: 14px; }
+  .dibuixa[aria-pressed='true'] { right: 14px; }
   .zoom { right: 14px; top: 62px; bottom: auto; }
   .zoom button:not(:last-child) { display: none; }
   .mapa svg:not(.ampliat) ~ .zoom { display: none; }
@@ -256,6 +268,10 @@ summary::-webkit-details-marker { display: none; }
   .cursa > summary { padding-right: 42px; }
   .cor { right: -10px; }
   .cerca { flex-basis: calc(100% - 130px); }
+}
+@media (max-width: 370px) {
+  .cap { top: 19px; }
+  .cap h1 { font-size: 21px; }
 }
 @media (max-width: 700px) {
   .tresd header { left: 10px; top: 10px; max-width: calc(100% - 138px); padding: 11px 14px 12px; }

@@ -121,11 +121,17 @@ const teCompte = () => {
   }
 }
 const compte = () => import('./compte')
+const diuCompte = () => ($('entra').textContent = teCompte() ? 'Compte' : 'Entra')
+diuCompte()
+document.addEventListener('compte', diuCompte)
 document.addEventListener('click', async (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.obre-compte')
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.obre-compte, .avisam')
   if (!b) return
   b.disabled = true
-  await compte().then((m) => m.obreCompte()).catch(() => alert('No s’ha pogut obrir el compte. Mira la connexió i torna-ho a provar.'))
+  const avisam = b.classList.contains('avisam')
+  const id = b.closest('details')?.id
+  if (avisam && id && !preferits().has(id)) alterna(id)
+  await compte().then((m) => (avisam ? m.obreAvisos() : m.obreCompte())).catch(() => alert('No s’ha pogut obrir el compte. Mira la connexió i torna-ho a provar.'))
   b.disabled = false
 })
 
@@ -275,8 +281,13 @@ $('alMapa').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth
 
 pinta()
 
-// L'enllaç del correu porta un codi que el <head> ja ha tret de l'adreça (vegeu scripts/pagines.mjs).
+// Els enllaços dels correus porten un codi que el <head> ja ha tret de l'adreça (vegeu scripts/pagines.mjs).
 const entra = sessionStorage.getItem('entra')
+const baixa = sessionStorage.getItem('baixa')
+if (baixa) {
+  sessionStorage.removeItem('baixa')
+  void compte().then((m) => m.confirmaBaixa(baixa))
+}
 if (entra) {
   sessionStorage.removeItem('entra')
   void compte().then((m) => m.confirma(entra))

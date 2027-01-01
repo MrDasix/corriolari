@@ -72,6 +72,11 @@ export function omple(fila: HTMLElement, c: Cursa) {
   else mes.append(el('p', '', `Encara no té data per al 2027. Se sol fer pel ${MESOS[c.mes - 1]}.`))
   const accions = el('div', 'accions')
   if (c.inscripcio && !passada(c)) accions.append(enllac(c.inscripcio, 'Inscripció', 'boto ple'))
+  else if (!passada(c)) {
+    const a = el('button', 'boto avisam', "Avisa'm quan s'obri")
+    a.type = 'button'
+    accions.append(a)
+  }
   if (c.web) accions.append(enllac(c.web, nomWeb(c.web), 'boto'))
   else accions.append(enllac(`https://duckduckgo.com/?q=${encodeURIComponent(`"${c.nom}" ${c.lloc} cursa`)}`, 'Busca-la a internet', 'boto'))
   const ambTrack = teTrack(c)
