@@ -147,7 +147,9 @@ const molles = (...l) => ({
 // Google Tag Manager, amb GA4 a dins. Només estadístiques: la part de publicitat queda denegada.
 // No es carrega si l'usuari l'ha desactivat a /privacitat/.
 const GTM = 'GTM-KKX4STM8'
-const MESURA = `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+// Abans de res es treu de l'adreça el codi per entrar al compte, perquè Google no el vegi.
+const MESURA = `<script>try{var e=location.hash.match(/^#entra=([\\w-]+)$/);if(e){sessionStorage.setItem('entra',e[1]);history.replaceState(null,'',location.pathname)}}catch(_){}
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 try{var noMesuris=localStorage.getItem('estadistiques')==='no'}catch(e){}
 noMesuris||(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM}');</script>`
@@ -303,7 +305,7 @@ await escriu('/privacitat/', {
   index: false,
   cap: '<h1>Privacitat i galetes</h1>',
   compartir: { titol: 'Curses Trail', sota: ['Privacitat i galetes'], punts: [], ...TOT },
-  cos: `<div style="max-width:42em"><p>Per fer servir la web no cal registrar-se ni donar cap dada, i no hi ha publicitat.</p>
+  cos: `<div style="max-width:42em"><p>Per fer servir la web no cal registrar-se, i no hi ha publicitat.</p>
 <h2>Estadístiques</h2><p>Comptem les visites amb Google Analytics, carregat amb Google Tag Manager. Google rep les pàgines que mires, els enllaços que cliques, el tipus de dispositiu i la ubicació aproximada, i desa al navegador galetes que comencen per <strong>_ga</strong> i duren fins a dos anys. Ho fem servir per saber quines curses i pàgines interessen més.</p><p class="nota">Google pot tractar aquestes dades fora de la Unió Europea. <a href="https://policies.google.com/technologies/partner-sites?hl=ca">Com les fa servir Google</a>.</p>
 <div class="botons"><button class="boto ple" id="mesura" type="button">Desactiva les estadístiques</button></div>
 <p class="nota">Si les desactives, en aquest navegador no es carregarà res de Google. L'elecció es desa al navegador, no al servidor.</p>
@@ -312,7 +314,8 @@ await escriu('/privacitat/', {
 if(no){b.textContent='Activa les estadístiques';document.cookie.split('; ').forEach(function(g){var n=g.split('=')[0];if(n.indexOf('_ga')===0)['','; domain=.'+location.hostname].forEach(function(d){document.cookie=n+'=; path=/; max-age=0'+d})})}
 b.onclick=function(){try{no?localStorage.removeItem('estadistiques'):localStorage.setItem('estadistiques','no')}catch(e){}location.reload()}})()
 </script>
-<h2>Les teves curses</h2><p>Les curses que marques amb el cor es desen només en aquest navegador. No ens arriben.</p>
+<h2>Les teves curses</h2><p>Sense compte, les curses que marques amb el cor es desen només en aquest navegador i no ens arriben.</p>
+<h2>Si crees un compte</h2><p>Desem el teu correu, les curses que marques i quan vas entrar l'última vegada. Ho fem servir només perquè puguis entrar i trobar les teves curses a tots els dispositius. Les dades són a Supabase, en servidors d'Irlanda. El correu per entrar l'envia Resend, que rep la teva adreça i la pot tractar als Estats Units. No les donem a ningú més. Es guarden fins que esborres el compte: ho pots fer tu mateix des de «El meu compte», al peu de la portada, i s'esborra tot a l'instant.</p>
 <h2>Registre del servidor</h2><p>Com a qualsevol web, el servidor anota l'adreça IP, l'hora i la pàgina demanada per detectar errors i abusos. Aquests registres s'esborren al cap d'uns quinze dies.</p>
 <h2>Mapes</h2><p>En apropar el mapa, el teu navegador demana la foto aèria a l'Institut Cartogràfic i Geològic de Catalunya. Els recorreguts en 3D també demanen el relleu a Terrain Tiles, allotjat a Amazon Web Services. Aquests serveis veuen la teva adreça IP.</p>
 <h2>Contacte</h2><p>Per a qualsevol dubte o per exercir els teus drets, <a href="https://github.com/MrDasix/corriolari/issues">escriu-nos a GitHub</a>. No hi posis dades personals, perquè és públic. També pots reclamar a l'<a href="https://www.aepd.es/">Agència Espanyola de Protecció de Dades</a>.</p></div>`,
